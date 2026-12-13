@@ -21,12 +21,13 @@ func physics_update(delta: float) -> int:
 			c.begin_parkour(PlayerController.ParkourMode.SLIDE, c.tuning.slide_duration)
 			return PlayerController.State.PARKOUR
 
-	# Vault / mantle: assisted hop toward the probed ledge top.
+	# Vault / mantle: assisted hop toward the probed ledge top (low ray catches small ledges).
 	var wish: Vector3 = c.get_wish_direction()
-	if wish.length() > 0.1 and c.ray_front.is_colliding():
-		var top: float = c.probe_forward_top()
+	var obstacle: Dictionary = c.get_forward_obstacle()
+	if wish.length() > 0.1 and not obstacle.is_empty():
+		var top: float = float(obstacle["top"])
 		var rel: float = top - c.global_position.y
-		if rel > 0.25 and rel <= c.tuning.vault_max_height:
+		if rel > 0.05 and rel <= c.tuning.vault_max_height:
 			c.begin_scripted(PlayerController.ParkourMode.VAULT, c.scripted_landing_ahead(top), c.tuning.vault_duration)
 			return PlayerController.State.PARKOUR
 		elif rel > c.tuning.vault_max_height and rel <= c.tuning.mantle_max_height:

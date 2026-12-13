@@ -37,13 +37,26 @@ func _update_slide(delta: float) -> int:
 
 func _update_scripted(delta: float) -> int:
 	var c: PlayerController = controller
+	# Gate polish: pressing jump mid-hop cancels the scripted move into a normal jump.
+	# (Previously the position-error velocity fed back when collision stalled the hop -> launch spike.)
+	if c.jump_buffer_timer > 0.0:
+		c.jump_buffer_timer = 0.0
+		c.velocity.y = c.tuning.jump_velocity(c.get_gravity_strength()) * 0.9
+		c.parkour_mode = PlayerController.ParkourMode.NONE
+		return PlayerController.State.AIRBORNE
 	var total: float = maxf(c.scripted_duration, 0.001)
 	var t: float = clampf(1.0 - c.parkour_timer / total, 0.0, 1.0)
 	var pos: Vector3 = c.scripted_from.lerp(c.scripted_to, t)
 	pos.y += sin(PI * t) * 0.25 # hop bump over the lip
 	var step: float = maxf(delta, 0.001)
-	c.velocity.y = (pos.y - c.global_position.y) / step
-	c.set_horizontal(Vector3(pos.x - c.global_position.x, 0.0, pos.z - c.global_position.z) / step)
+	var commanded: Vector3 = Vector3(
+		(pos.x - c.global_position.x) / step,
+		(pos.y - c.global_position.y) / step,
+		(pos.z - c.global_position.z) / step
+	)
+	# Clamp to ~2x the average scripted speed: catches up after a stall without launching.
+	var max_speed: float = maxf(c.scripted_distance / total * 2.0, 10.0)
+	c.velocity = commanded.limit_length(max_speed)
 
 	if c.parkour_timer <= 0.0 or t >= 1.0:
 		c.parkour_mode = PlayerController.ParkourMode.NONE

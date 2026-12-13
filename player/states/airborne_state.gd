@@ -18,8 +18,13 @@ func physics_update(delta: float) -> int:
 		c.velocity.y = c.tuning.jump_velocity(c.get_gravity_strength())
 		return PlayerController.State.AIRBORNE
 
-	# Flight engagement: holding jump in the air takes off (documented M1 rule).
+	# Flight engagement (gate polish): jump must be HELD continuously airborne beyond the
+	# tuning hold time (and no longer rising fast) — taps/short holds just jump, no accidental fly-by.
 	if c.intent.jump_held:
+		c.airborne_hold_time += delta
+	else:
+		c.airborne_hold_time = 0.0
+	if c.airborne_hold_time >= c.tuning.flight_takeoff_hold_time and c.velocity.y <= 3.0:
 		c.velocity.y = maxf(c.velocity.y, c.tuning.takeoff_pop_velocity)
 		return PlayerController.State.FLYING
 
@@ -27,10 +32,11 @@ func physics_update(delta: float) -> int:
 		return PlayerController.State.PARKOUR
 
 	# Mantle assist: falling toward a ledge top within mantle range.
-	if c.velocity.y < 2.0 and wish.length() > 0.1 and c.ray_front.is_colliding():
-		var top: float = c.probe_forward_top()
+	var obstacle: Dictionary = c.get_forward_obstacle()
+	if c.velocity.y < 2.0 and wish.length() > 0.1 and not obstacle.is_empty():
+		var top: float = float(obstacle["top"])
 		var rel: float = top - c.global_position.y
-		if rel > 0.25 and rel <= c.tuning.mantle_max_height:
+		if rel > 0.05 and rel <= c.tuning.mantle_max_height:
 			c.begin_scripted(PlayerController.ParkourMode.MANTLE, c.scripted_landing_ahead(top), c.tuning.mantle_duration)
 			return PlayerController.State.PARKOUR
 

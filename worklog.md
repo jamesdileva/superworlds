@@ -116,3 +116,18 @@ Keep entries short. Update at sprint close, not per commit.
 
 **Next**
 - **OWNER GATE PLAYTEST (blocks M2):** 10 min in the playground; critique in feel/bugs/ideas buckets → tuning tweaks (`data/tuning/movement_tuning.tres` is the knob) or Sprint 03 fixes. Then Sprint 03 = Roadmap **M2 Powers and Time**.
+
+---
+
+## 2026-12-13 — Sprint 02 gate addendum: owner PASS + polish (`sprint-02-gate-polish`)
+
+**Owner verdict:** fun, felt good on keyboard AND controller. **M1 GATE PASSED.** Notes + diagnoses:
+
+1. *"Accidental fly when just trying to jump"* — flight engaged on the first airborne held frame. Fix: `flight_takeoff_hold_time` (0.4 s continuous airborne hold + not-rising-fast) in tuning/.tres; probe-verified (0.15 s hold = plain jump arc vy+4.1; 0.83 s = Flying, ascend at exactly 14.0 m/s). Ledge walk-off + hold still flies (owner liked it — kept).
+2. *"Small ledge didn't parkour up; a taller wall right before worked"* — chest ray at y=1.0 passes over sub-1.0 m ledges (and grazes the exactly-1.0 m vault wall). Fix: `WallRayLow` (y=0.35) + unified `get_forward_obstacle()`; vault threshold rel>0.05. New 0.5 m step block in playground; probe-verified traversal (y=0.5009 on top, exits the far side).
+3. *"Press A against tall wall → fly up significantly faster"* (and a mystery F5 flight) — scripted vault/mantle recomputes velocity from position error; collision stalls fed back into a launch spike. Fix: jump press cancels scripted moves into a normal jump + commanded velocity clamped to 2× average scripted speed (floor 10 m/s). Also Blank now suppresses held jump (was pulse-only, so flight-engage/ascend leaked through Blank).
+4. *Scrambles undiscoverable on controller* — F1–F5 are keyboard-only; added D-pad (L/R/U/D) + Back mappings in playground, rewrote HUD help with per-scramble effects (Swap/Invert/Rotate180/Lag200ms/Blank, 3 s). Primer for owner: Swap swaps jump/slide buttons; Invert flips forward+look; Rotate spins stick 180°; Lag delays inputs 200 ms; Blank kills jump. All capped 4 s / 6 s cooldown / one at a time (Specs §1).
+
+**Verification:** editor import clean, import check exit 0, tests **15/15** (updated Blank-held + takeoff-hold asserts in script AND `.tres`), probe2 evidence above, zero script errors. Probe files deleted after use.
+
+**Next:** Sprint 03 = Roadmap **M2 Powers and Time** (slow-mo spike first, per Roadmap).

@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_0t13m")
+flight_takeoff_hold_time = 0.4

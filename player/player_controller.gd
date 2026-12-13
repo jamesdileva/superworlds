@@ -23,13 +23,16 @@ var scripted_duration: float = 0.0
 var wallrun_direction: Vector3 = Vector3.ZERO
 var wallrun_normal: Vector3 = Vector3.ZERO
 var wallrun_side: int = 0 # -1 left wall, +1 right wall
+var scripted_distance: float = 0.0
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
+var airborne_hold_time: float = 0.0 # continuous jump-hold while airborne (flight engage gate)
 
 @onready var intent: PlayerIntent = $PlayerIntent
 @onready var rig: CameraRig = $CameraRig
 @onready var mesh_pivot: Node3D = $MeshPivot
 @onready var ray_front: RayCast3D = $WallRayFront
+@onready var ray_low: RayCast3D = $WallRayLow # gate polish: low ray catches ledges the y=1.0 front ray passes over
 @onready var ray_left: RayCast3D = $WallRayLeft
 @onready var ray_right: RayCast3D = $WallRayRight
 
@@ -69,6 +72,8 @@ func _physics_process(delta: float) -> void:
 		if _states.has(next):
 			(_states[state] as PlayerState).exit()
 			state = next
+			if state == State.AIRBORNE:
+				airborne_hold_time = 0.0
 			(_states[state] as PlayerState).enter()
 			EventBus.player_state_changed.emit(self, prev_state, state)
 		else:
@@ -185,11 +190,22 @@ func facing_direction() -> Vector3:
 	return Vector3.FORWARD
 
 
-## Global Y of the top face of the obstacle the front ray is hitting, or -INF when none.
-func probe_forward_top() -> float:
-	if not ray_front.is_colliding():
-		return -INF
-	var hit: Vector3 = ray_front.get_collision_point()
+## Forward obstacle probe (gate polish): low ray first (catches sub-1.0 m ledges the chest-height
+## front ray passes over), then front ray. Returns {"hit": Vector3, "top": float} or {} when clear.
+func get_forward_obstacle() -> Dictionary:
+	var hit_ray: RayCast3D = null
+	if ray_low.is_colliding():
+		hit_ray = ray_low
+	elif ray_front.is_colliding():
+		hit_ray = ray_front
+	else:
+		return {}
+	var hit: Vector3 = hit_ray.get_collision_point()
+	return {"hit": hit, "top": probe_top_at(hit)}
+
+
+## Global Y of the top face at a point (vertical probe), or -INF when nothing is there.
+func probe_top_at(hit: Vector3) -> float:
 	var from := Vector3(hit.x, global_position.y + tuning.mantle_max_height + 1.0, hit.z)
 	var to := Vector3(hit.x, global_position.y - 1.0, hit.z)
 	var params := PhysicsRayQueryParameters3D.create(from, to, 1)
@@ -202,6 +218,8 @@ func probe_forward_top() -> float:
 ## Where a vault/mantle hop should land: just past the probed edge, on top of it.
 func scripted_landing_ahead(top_y: float) -> Vector3:
 	var hit: Vector3 = ray_front.get_collision_point()
+	if ray_low.is_colliding():
+		hit = ray_low.get_collision_point()
 	var dir: Vector3 = get_wish_direction()
 	if dir.length() < 0.05:
 		dir = facing_direction()
@@ -218,6 +236,7 @@ func begin_parkour(mode: int, duration: float) -> void:
 func begin_scripted(mode: int, to_pos: Vector3, duration: float) -> void:
 	scripted_from = global_position
 	scripted_to = to_pos
+	scripted_distance = scripted_from.distance_to(scripted_to)
 	scripted_duration = maxf(duration, 0.05)
 	parkour_mode = mode
 	parkour_timer = scripted_duration

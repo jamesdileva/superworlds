@@ -35,6 +35,7 @@ extends Resource
 @export var flight_accel: float = 32.0 # m/s^2 toward target velocity (gives ~1.5 s to cruise)
 @export var flight_vertical_speed: float = 14.0 # ascend/descend while hovering
 @export var takeoff_pop_velocity: float = 3.0 # upward pop when flight engages mid-air
+@export var flight_takeoff_hold_time: float = 0.4 # seconds of continuous jump-hold while airborne before flight engages (gate polish: no accidental fly-by-jump)
 
 # --- Camera (Specs §2.2) ---
 @export var fov_base: float = 70.0
