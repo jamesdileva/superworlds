@@ -8,6 +8,8 @@ const EnemyScript: GDScript = preload("res://ai/enemy_actor.gd")
 
 var _player: PlayerController
 var _hud: Label
+var _deny_label: Label
+var _deny_t: float = 0.0
 var _hud_t: float = 0.0
 var _stress_on: bool = false
 var _stress_enemies: Array[EnemyActor] = []
@@ -18,6 +20,7 @@ func _ready() -> void:
 	_build_range()
 	_spawn_player()
 	_build_hud()
+	_player.ability_runner.cast_denied.connect(_on_cast_denied)
 	for p in [Vector3(-3, 0, -2), Vector3(-1.5, 0, -3), Vector3(1.5, 0, -2.5), Vector3(3, 0, -4), Vector3(0, 0, -6), Vector3(-4, 0, -6)]:
 		_make_enemy(p, "thug")
 	for p in [Vector3(-5, 0, -11), Vector3(0, 0, -12), Vector3(5, 0, -11)]:
@@ -25,6 +28,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _deny_t > 0.0:
+		_deny_t -= delta
+		if _deny_label != null:
+			_deny_label.visible = _deny_t > 0.0
 	_hud_t -= delta
 	if _hud_t > 0.0 or _player == null or _hud == null:
 		return
@@ -34,16 +41,37 @@ func _process(delta: float) -> void:
 		var e := n as EnemyActor
 		if e != null and not e.is_dead():
 			alive += 1
-	_hud.text = "Player HP %.0f/100 | Enemies alive %d | State %s | %s" % [
-		_player.get_current_health(), alive, _player.state_name(),
+	_hud.text = "Lv %d | Player HP %.0f/100 | Enemies alive %d | State %s | %s" % [
+		_player.ability_runner.level, _player.get_current_health(), alive, _player.state_name(),
 		"STRESS ON" if _stress_on else "F7 stress ring",
 	]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F7:
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.physical_keycode == KEY_F6: # parity with power arena (owner-note fix: combat arena lacked the XP debug key)
+		_player.ability_runner.gain_xp(1000.0)
+		print("Arena debug: +1000 XP -> level ", _player.ability_runner.level)
+	elif key.physical_keycode == KEY_F7:
 		_toggle_stress()
+
+
+func _on_cast_denied(def: AbilityDef, reason: StringName) -> void:
+	var display: String = def.display_name if def != null else "Ability"
+	var text: String = display + " unavailable"
+	match reason:
+		&"locked":
+			text = "%s locked (needs Lv%d)" % [display, def.unlock_level]
+		&"energy":
+			text = display + ": not enough energy"
+		&"cooldown":
+			text = display + ": on cooldown"
+	if _deny_label != null:
+		_deny_label.text = text
+		_deny_label.visible = true
+	_deny_t = 2.0
 
 
 func _toggle_stress() -> void:
@@ -82,8 +110,14 @@ func _build_hud() -> void:
 	layer.add_child(_hud)
 	var help := Label.new()
 	help.position = Vector2(8.0, 38.0)
-	help.text = "J/X punch | K/Y slam | L/RT laser | U/D-up clap | I/D-right slow-mo | N/Back grab+throw | F7 stress ring\nThugs rush and flee when hurt; cops keep distance and telegraph shots — dodge behind cover."
+	help.text = "J/X punch | K/Y slam | L/RT laser | U/D-up clap | I/D-right slow-mo | N/Back grab+throw | F7 stress ring\nThugs rush and flee when hurt; cops keep distance and telegraph shots — dodge behind cover.\nAbilities unlock by level (punch 1, slam/slow-mo 3, laser 5, clap 10) — kills grant XP (thug 40, cop 70); F6 = +1000 XP debug."
 	layer.add_child(help)
+	_deny_label = Label.new()
+	_deny_label.position = Vector2(8.0, 108.0)
+	_deny_label.modulate = Color(1.0, 0.45, 0.4)
+	_deny_label.visible = false
+	_deny_label.add_theme_font_size_override("font_size", 20)
+	layer.add_child(_deny_label)
 
 
 func _build_environment() -> void:

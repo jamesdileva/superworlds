@@ -193,4 +193,10 @@ Keep entries short. Update at sprint close, not per commit.
 
 **Known limitations:** hitscan cops can hit through the aim-error model only (LOS ray is world-masked; no crouch/cover states); thrown-enemy splash uses one sphere query at impact frame; player death stub (proper respawn points M7); sound/distortion deferred as above; 20-enemy fps is owner-overlay-verified, not headless-assertable.
 
+## 2026-12-13 — Hotfix: cast-denied feedback + combat-arena F6 (owner report)
+
+Owner playtested combat arena: only punch worked, slam/laser keys "did nothing". Root cause (verified in code, not user error): player starts Lv1 in every scene; slam/slow-mo need Lv3, laser Lv5, clap Lv10; mana… XP only crawls via kills (thug 40) so a fresh arena run has punch-only for many kills — AND the combat arena lacked the power arena's F6 debug-XP key, AND failed casts were completely silent.
+
+Fixes (`fix-cast-feedback`): `AbilityRunner.cast_denied(def, reason)` signal (locked/energy/cooldown/missing) + red HUD line in BOTH arenas ("Laser locked (needs Lv5)" etc. for 2 s); F6 +1000 XP added to combat arena; combat HUD now shows player level; help text states unlock levels. Test added (`test_cast_denied_emits_reason`); suite **37/37**. Arena reload clean. Punch-juggle praise already logged in Sprint 04 — unchanged.
+
 **Next:** Sprint 05 = Roadmap **M4 Destruction Proof [GATE]** — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
