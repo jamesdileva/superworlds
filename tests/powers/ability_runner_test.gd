@@ -63,6 +63,20 @@ func test_damage_scaling_per_level() -> void:
 	assert_float(runner.damage_for_level(punch_fx, 11)).is_equal_approx(18.0 * 1.8, 0.0001) # +8%/level x10
 
 
+func test_cast_denied_emits_reason() -> void:
+	var runner := _make_runner()
+	var reasons: Array[StringName] = []
+	runner.cast_denied.connect(func(_def: AbilityDef, reason: StringName) -> void: reasons.append(reason))
+	assert_bool(runner.try_cast_by_id(&"laser")).is_false() # locked at level 1
+	assert_int(reasons.size()).is_equal(1)
+	assert_bool(reasons[0] == &"locked").is_true()
+	runner.gain_xp(1000.0)
+	runner.energy = 0.0
+	assert_bool(runner.try_cast_by_id(&"slam")).is_false()
+	assert_int(reasons.size()).is_equal(2)
+	assert_bool(reasons[1] == &"energy").is_true()
+
+
 func test_quadrant_mapping() -> void:
 	var runner := _make_runner()
 	assert_int(runner.quadrant_of(Vector2(0.0, -1.0))).is_equal(0)

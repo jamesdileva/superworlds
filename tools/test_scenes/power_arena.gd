@@ -9,6 +9,8 @@ const DummyScript: GDScript = preload("res://tools/test_scenes/training_dummy.gd
 
 var _player: PlayerController
 var _hud: Label
+var _deny_label: Label
+var _deny_t: float = 0.0
 var _wheel_labels: Array[Label] = []
 
 
@@ -18,10 +20,15 @@ func _ready() -> void:
 	_spawn_player()
 	_build_hud()
 	_player.ability_runner.level_changed.connect(_on_level_changed)
+	_player.ability_runner.cast_denied.connect(_on_cast_denied)
 	TimeService.slowmo_changed.connect(_on_slowmo_changed)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _deny_t > 0.0:
+		_deny_t -= delta
+		if _deny_label != null:
+			_deny_label.visible = _deny_t > 0.0
 	if _player == null or _hud == null:
 		return
 	var r: AbilityRunner = _player.ability_runner
@@ -43,6 +50,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F6:
 		_player.ability_runner.gain_xp(1000.0)
 		print("Arena debug: +1000 XP -> level ", _player.ability_runner.level)
+
+
+func _on_cast_denied(def: AbilityDef, reason: StringName) -> void:
+	var display: String = def.display_name if def != null else "Ability"
+	var text: String = display + " unavailable"
+	match reason:
+		&"locked":
+			text = "%s locked (needs Lv%d)" % [display, def.unlock_level]
+		&"energy":
+			text = display + ": not enough energy"
+		&"cooldown":
+			text = display + ": on cooldown"
+	if _deny_label != null:
+		_deny_label.text = text
+		_deny_label.visible = true
+	_deny_t = 2.0
 
 
 func _on_level_changed(new_level: int) -> void:
@@ -74,6 +97,12 @@ func _build_hud() -> void:
 	help.position = Vector2(8.0, 38.0)
 	help.text = "J/X punch | K/Y slam | L/RT laser | U/D-up clap | I/D-right slow-mo | Hold Tab/LB + stick dir, release = wheel cast (Up punch, Right slam, Down clap, Left laser)\nF6 debug +1000 XP | F camera | WASD move, Space jump/hold-fly, Shift sprint"
 	layer.add_child(help)
+	_deny_label = Label.new()
+	_deny_label.position = Vector2(8.0, 84.0)
+	_deny_label.modulate = Color(1.0, 0.45, 0.4)
+	_deny_label.visible = false
+	_deny_label.add_theme_font_size_override("font_size", 20)
+	layer.add_child(_deny_label)
 
 	var center: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	var texts: Array[String] = ["PUNCH", "SLAM", "CLAP", "LASER"]

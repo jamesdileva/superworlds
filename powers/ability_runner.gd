@@ -8,6 +8,8 @@ extends Node
 
 signal ability_cast(def: AbilityDef)
 signal level_changed(new_level: int)
+## Sprint 04 owner-note fix: failed casts are no longer silent. Reasons: locked / energy / cooldown / missing.
+signal cast_denied(def: AbilityDef, reason: StringName)
 
 const TARGET_LAYER: int = 4 # training dummies / enemies live on physics layer 3 (value 4)
 
@@ -89,14 +91,19 @@ func get_def(id: StringName) -> AbilityDef:
 
 
 ## Cast gate: unlock level, energy, cooldown. Effects run only with an owner body present.
+## Failures emit `cast_denied` so HUDs can say WHY (owner note: silent locks read as broken keys).
 func try_cast(def: AbilityDef) -> bool:
 	if def == null or hero_def == null:
+		cast_denied.emit(def, &"missing")
 		return false
 	if level < def.unlock_level:
+		cast_denied.emit(def, &"locked")
 		return false
 	if energy < def.cost_energy:
+		cast_denied.emit(def, &"energy")
 		return false
 	if cooldown_remaining(def.id) > 0.0:
+		cast_denied.emit(def, &"cooldown")
 		return false
 	energy -= def.cost_energy
 	if def.cooldown > 0.0:
