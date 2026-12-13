@@ -9,7 +9,7 @@ func _make_intent() -> PlayerIntent:
 
 
 func _feed(intent: PlayerIntent, move: Vector2, jump_p: bool, slide_p: bool, slide_h: bool, sprint: bool, jump_h: bool, delta: float) -> void:
-	intent.feed_frame(move, jump_p, slide_p, slide_h, sprint, jump_h, false, false, false, false, false, false, delta)
+	intent.feed_frame(move, jump_p, slide_p, slide_h, sprint, jump_h, false, false, false, false, false, false, false, delta)
 
 
 func test_invert_flips_forward_axis() -> void:

@@ -8,3 +8,6 @@ signal player_state_changed(player: Node3D, from_state: int, to_state: int)
 
 ## Emitted on a hard landing (fall speed above MovementTuning.hard_land_speed). M3 impact feedback listens here.
 signal player_hard_landed(player: Node3D, impact_speed: float)
+
+## Emitted by HealthComponent on applied damage. ImpactService tiers hitstop/shake/sparks from magnitude.
+signal impact_occurred(position: Vector3, force_magnitude: float)

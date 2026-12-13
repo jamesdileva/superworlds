@@ -52,10 +52,12 @@ func _physics_process(delta: float) -> void:
 		try_cast_by_id(&"clap")
 	if intent.slowmo_pressed:
 		try_cast_by_id(&"slowmo")
-	# Power wheel (M2 functional stub): hold to aim by move-stick quadrant, release to cast.
+	# Power wheel (M2 stub, owner-note fix): aim by right-stick quadrant when present (pad),
+	# else move-stick quadrant (KBM); player is rooted while held (PlayerController.get_wish_direction).
 	if intent.wheel_held:
 		wheel_showing = true
-		wheel_quadrant = quadrant_of(intent.move_vector)
+		var aim_stick: Vector2 = intent.look_stick if intent.look_stick.length() > 0.3 else intent.move_vector
+		wheel_quadrant = quadrant_of(aim_stick)
 	elif wheel_showing:
 		wheel_showing = false
 		cast_by_quadrant(wheel_quadrant)
@@ -161,13 +163,13 @@ func _execute(fx: EffectDef) -> void:
 			_combat_timer = 2.0
 			var facing: Vector3 = _owner_body.facing_direction()
 			var center: Vector3 = _owner_body.global_position + Vector3.UP * 1.2 + facing * fx.range_m * 0.6
-			_damage_sphere(center, fx.radius, damage_for_level(fx, level), facing + Vector3.UP * 0.3, fx.force, false)
+			_damage_sphere(center, fx.radius, damage_for_level(fx, level), facing + Vector3.UP * 0.3, fx.force, false, DamageEvent.Type.IMPACT, &"melee")
 			_owner_body.velocity += facing * 5.0 # lunge
 			_burst(center, Color(1.0, 0.8, 0.4), 10)
 		EffectDef.Kind.GROUND_SLAM:
 			_combat_timer = 2.0
 			var slam_center: Vector3 = _owner_body.global_position + Vector3.UP * 0.5
-			_damage_sphere(slam_center, fx.radius, damage_for_level(fx, level), Vector3.UP, fx.force, true)
+			_damage_sphere(slam_center, fx.radius, damage_for_level(fx, level), Vector3.UP, fx.force, true, DamageEvent.Type.IMPACT, &"slam")
 			_spawn_ring(_owner_body.global_position + Vector3.UP * 0.15, fx.radius, Color(0.9, 0.7, 0.4))
 			_burst(slam_center, Color(0.7, 0.6, 0.45), 22)
 		EffectDef.Kind.LASER_BEAM:
@@ -181,20 +183,29 @@ func _execute(fx: EffectDef) -> void:
 			if not hit_result.is_empty():
 				to = hit_result["position"] as Vector3
 			_spawn_beam(from, to)
-			_damage_sphere(to, fx.radius, damage_for_level(fx, level), dir, fx.force, false)
+			_damage_sphere(to, fx.radius, damage_for_level(fx, level), dir, fx.force, false, DamageEvent.Type.ENERGY, &"laser")
 			_burst(to, Color(1.0, 0.35, 0.2), 12)
 		EffectDef.Kind.AREA_BLAST:
 			_combat_timer = 2.0
-			var blast_center: Vector3 = _owner_body.global_position + Vector3.UP * 1.2
-			_damage_sphere(blast_center, fx.radius, damage_for_level(fx, level), Vector3.UP, fx.force, true)
-			_spawn_ring(_owner_body.global_position + Vector3.UP * 0.2, fx.radius, Color(0.7, 0.85, 1.0))
-			_burst(blast_center, Color(0.8, 0.9, 1.0), 18)
+			if fx.range_m > 0.01:
+				# Forward-projected clap (owner note): blast sphere detonates ahead of the player,
+				# force pushes targets away from the player — a wave, not a personal slam radius.
+				var facing: Vector3 = _owner_body.facing_direction()
+				var blast_center: Vector3 = _owner_body.global_position + Vector3.UP * 1.2 + facing * fx.range_m
+				_damage_sphere(blast_center, fx.radius, damage_for_level(fx, level), facing + Vector3.UP * 0.2, fx.force, false, DamageEvent.Type.SONIC, &"clap")
+				_spawn_ring(Vector3(blast_center.x, _owner_body.global_position.y + 0.15, blast_center.z), fx.radius, Color(0.7, 0.85, 1.0))
+				_burst(blast_center, Color(0.8, 0.9, 1.0), 18)
+			else:
+				var blast_center2: Vector3 = _owner_body.global_position + Vector3.UP * 1.2
+				_damage_sphere(blast_center2, fx.radius, damage_for_level(fx, level), Vector3.UP, fx.force, true, DamageEvent.Type.SONIC, &"clap")
+				_spawn_ring(_owner_body.global_position + Vector3.UP * 0.2, fx.radius, Color(0.7, 0.85, 1.0))
+				_burst(blast_center2, Color(0.8, 0.9, 1.0), 18)
 		EffectDef.Kind.TIME_SLOWMO:
 			var duration: float = fx.duration * (1.0 + float(level - 1) * fx.damage_per_level)
 			TimeService.request_slowmo(fx.world_scale, duration)
 
 
-func _damage_sphere(center: Vector3, radius: float, amount: float, base_dir: Vector3, force: float, radial: bool) -> void:
+func _damage_sphere(center: Vector3, radius: float, amount: float, base_dir: Vector3, force: float, radial: bool, dmg_type: int = DamageEvent.Type.IMPACT, tag: StringName = &"ability") -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = radius
 	var params := PhysicsShapeQueryParameters3D.new()
@@ -205,7 +216,7 @@ func _damage_sphere(center: Vector3, radius: float, amount: float, base_dir: Vec
 	var hits: Array[Dictionary] = _owner_body.get_world_3d().direct_space_state.intersect_shape(params, 32)
 	for hit: Dictionary in hits:
 		var collider: Object = hit["collider"] as Object
-		if collider == null or not collider.has_method("take_damage"):
+		if collider == null:
 			continue
 		var body_pos: Vector3 = (collider as Node3D).global_position
 		var dir: Vector3 = base_dir
@@ -213,7 +224,15 @@ func _damage_sphere(center: Vector3, radius: float, amount: float, base_dir: Vec
 			var flat: Vector3 = body_pos - center
 			flat.y = 0.0
 			dir = (flat.normalized() if flat.length() > 0.01 else _owner_body.facing_direction()) + Vector3.UP * 0.35
-		collider.call("take_damage", amount, dir, force)
+		var dir_norm: Vector3 = dir.normalized() if dir.length() > 0.001 else Vector3.FORWARD
+		# M3 contract: DamageEvent -> apply_damage_event; legacy take_damage kept as fallback.
+		if collider.has_method("apply_damage_event"):
+			var event := DamageEvent.new(_owner_body, collider as Node, amount, dmg_type, dir_norm * force, [tag])
+			collider.call("apply_damage_event", event)
+		elif collider.has_method("take_damage"):
+			collider.call("take_damage", amount, dir_norm, force)
+		else:
+			continue
 		_combat_timer = 3.0
 
 

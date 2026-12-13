@@ -40,6 +40,9 @@ var airborne_hold_time: float = 0.0 # continuous jump-hold while airborne (fligh
 var _states: Dictionary = {}
 var _prev_vy: float = 0.0
 var _was_on_floor: bool = true
+var _health: HealthComponent
+var _spawn_pos: Vector3 = Vector3.ZERO
+var _spawn_captured: bool = false
 
 
 func _ready() -> void:
@@ -52,6 +55,15 @@ func _ready() -> void:
 		State.FLYING: FlyingState.new(self),
 	}
 	GameState.register_player(self)
+	# M3: player health (death respawn stub — proper GTA points arrive M7) + grab/throw.
+	_health = HealthComponent.new()
+	_health.max_health = 100.0
+	add_child(_health)
+	_health.died.connect(_on_player_died)
+	_health.reset()
+	var grabber := GrabController.new()
+	grabber.name = "GrabController"
+	add_child(grabber)
 	(_states[state] as PlayerState).enter()
 
 
@@ -59,7 +71,37 @@ func _exit_tree() -> void:
 	GameState.unregister_player(self)
 
 
+## M3 damage intake (enemies build DamageEvents against us). Small horizontal shove only —
+## the player is the immovable fantasy; weight comes from impact feedback, not ragdolling.
+func apply_damage_event(event: DamageEvent) -> void:
+	if _health == null or event == null:
+		return
+	_health.apply_damage(event)
+	velocity.x += event.force_vector.x * 0.25
+	velocity.z += event.force_vector.z * 0.25
+
+
+func is_dead() -> bool:
+	return _health != null and _health.is_dead()
+
+
+func get_current_health() -> float:
+	return _health.current_health if _health != null else 0.0
+
+
+func _on_player_died() -> void:
+	print("Player died (M3 stub) — respawning at spawn point")
+	global_position = _spawn_pos
+	velocity = Vector3.ZERO
+	state = State.GROUNDED
+	parkour_mode = ParkourMode.NONE
+	_health.reset()
+
+
 func _physics_process(delta: float) -> void:
+	if not _spawn_captured:
+		_spawn_pos = global_position
+		_spawn_captured = true
 	# M2 slow-mo compensation (TimeService spike): states/timers run on player-time delta;
 	# velocity is scaled by the same factor for the move call only, so displacement matches
 	# player-time math while the world crawls. Restored immediately after.
@@ -118,7 +160,11 @@ func get_gravity_strength() -> float: # NOT get_gravity(): PhysicsBody3D owns th
 
 
 ## Camera-yaw-relative wish direction on the ground plane (length <= 1, analog stick preserved).
+## While the power wheel is held the player is rooted (M2 owner note: holding S/back to aim the
+## wheel must not walk you backward or spin your facing); quadrant aim still reads raw intent.
 func get_wish_direction() -> Vector3:
+	if intent != null and intent.wheel_held:
+		return Vector3.ZERO
 	var basis_yaw: Basis = rig.global_transform.basis
 	var forward: Vector3 = -basis_yaw.z
 	forward.y = 0.0
@@ -136,6 +182,8 @@ func get_wish_direction() -> Vector3:
 
 ## Full-3D flight wish: camera look direction (with pitch) + strafing on the yaw plane.
 func get_flight_wish_direction() -> Vector3:
+	if intent != null and intent.wheel_held:
+		return Vector3.ZERO
 	var look: Vector3 = rig.get_look_direction()
 	var right: Vector3 = rig.global_transform.basis.x
 	right.y = 0.0

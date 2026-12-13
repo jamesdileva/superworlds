@@ -8,8 +8,8 @@ script = ExtResource("1_0uigb")
 kind = 3
 damage = 20.0
 damage_per_level = 0.08
-range_m = 0.0
-radius = 9.0
+range_m = 6.0
+radius = 4.5
 force = 14.0
 duration = 0.0
 
