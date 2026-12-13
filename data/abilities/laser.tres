@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://powers/effect_def.gd" id="1_x3b8x"]
+[ext_resource type="Script" path="res://powers/ability_def.gd" id="2_k1s1u"]
+
+[sub_resource type="Resource" id="Resource_te3kc"]
+script = ExtResource("1_x3b8x")
+kind = 2
+damage = 35.0
+damage_per_level = 0.08
+range_m = 45.0
+radius = 1.2
+force = 6.0
+duration = 0.0
+
+[resource]
+script = ExtResource("2_k1s1u")
+id = &"laser"
+display_name = "Heat Vision"
+cost_energy = 20.0
+cooldown = 5.0
+unlock_level = 5
+effects = Array[ExtResource("1_x3b8x")]([SubResource("Resource_te3kc")])

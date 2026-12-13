@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://powers/effect_def.gd" id="1_so5ug"]
+[ext_resource type="Script" path="res://powers/ability_def.gd" id="2_1v7nt"]
+
+[sub_resource type="Resource" id="Resource_l8008"]
+script = ExtResource("1_so5ug")
+kind = 1
+damage = 30.0
+damage_per_level = 0.08
+range_m = 0.0
+radius = 5.0
+force = 16.0
+duration = 0.0
+
+[resource]
+script = ExtResource("2_1v7nt")
+id = &"slam"
+display_name = "Ground Slam"
+cost_energy = 25.0
+cooldown = 6.0
+unlock_level = 3
+effects = Array[ExtResource("1_so5ug")]([SubResource("Resource_l8008")])

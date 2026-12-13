@@ -37,6 +37,13 @@ var slide_pressed: bool = false
 var slide_held: bool = false # flight descend/brake reads held state
 var sprint_held: bool = false
 var cam_mode_pressed: bool = false
+# Sprint 03 (M2) ability pulses — SWAP scramble does not touch these (documented: swap is jump/slide only).
+var punch_pressed: bool = false
+var slam_pressed: bool = false
+var laser_pressed: bool = false
+var clap_pressed: bool = false
+var slowmo_pressed: bool = false
+var wheel_held: bool = false
 
 var _mouse_px: Vector2 = Vector2.ZERO
 var _time: float = 0.0
@@ -60,6 +67,12 @@ func poll(delta: float) -> void:
 		Input.is_action_pressed("slide"),
 		Input.is_action_pressed("sprint"),
 		Input.is_action_pressed("jump"),
+		Input.is_action_just_pressed("ability_punch"),
+		Input.is_action_just_pressed("ability_slam"),
+		Input.is_action_just_pressed("ability_laser"),
+		Input.is_action_just_pressed("ability_clap"),
+		Input.is_action_just_pressed("ability_slowmo"),
+		Input.is_action_pressed("power_wheel"),
 		delta
 	)
 	cam_mode_pressed = Input.is_action_just_pressed("cam_first_person")
@@ -67,11 +80,13 @@ func poll(delta: float) -> void:
 
 ## Push one synthetic or real input frame through the scramble pipeline and set outputs.
 ## Advances the lag clock by `delta`. Lagged frames keep previous outputs until a sample releases.
-func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, slide_held_in: bool, sprint_in: bool, jump_held_in: bool, delta: float) -> void:
+func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, slide_held_in: bool, sprint_in: bool, jump_held_in: bool, punch_in: bool, slam_in: bool, laser_in: bool, clap_in: bool, slowmo_in: bool, wheel_held_in: bool, delta: float) -> void:
 	_time += delta
 	var sample: Dictionary = {
 		"move": move_in, "jump": jump_pulse_in, "slide": slide_pulse_in, "slide_held": slide_held_in,
-		"sprint": sprint_in, "jump_held": jump_held_in, "t": _time,
+		"sprint": sprint_in, "jump_held": jump_held_in,
+		"punch": punch_in, "slam": slam_in, "laser": laser_in, "clap": clap_in, "slowmo": slowmo_in,
+		"wheel": wheel_held_in, "t": _time,
 	}
 	if _active_kind == ScrambleKind.LAG:
 		_lag_queue.append(sample)
@@ -94,6 +109,12 @@ func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, sli
 	slide_held = bool(sample["slide_held"])
 	sprint_held = bool(sample["sprint"])
 	jump_held = bool(sample["jump_held"]) and allows_jump() # Blank dead-slots held jump too (no flight-engage through Blank)
+	punch_pressed = bool(sample["punch"])
+	slam_pressed = bool(sample["slam"])
+	laser_pressed = bool(sample["laser"])
+	clap_pressed = bool(sample["clap"])
+	slowmo_pressed = bool(sample["slowmo"])
+	wheel_held = bool(sample["wheel"])
 
 
 ## Advance scramble cooldowns and active-effect expiry.

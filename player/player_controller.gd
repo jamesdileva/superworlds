@@ -29,6 +29,7 @@ var jump_buffer_timer: float = 0.0
 var airborne_hold_time: float = 0.0 # continuous jump-hold while airborne (flight engage gate)
 
 @onready var intent: PlayerIntent = $PlayerIntent
+@onready var ability_runner: AbilityRunner = $AbilityRunner
 @onready var rig: CameraRig = $CameraRig
 @onready var mesh_pivot: Node3D = $MeshPivot
 @onready var ray_front: RayCast3D = $WallRayFront
@@ -59,13 +60,21 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	intent.poll(delta)
-	_tick_timers(delta)
+	# M2 slow-mo compensation (TimeService spike): states/timers run on player-time delta;
+	# velocity is scaled by the same factor for the move call only, so displacement matches
+	# player-time math while the world crawls. Restored immediately after.
+	var comp: float = TimeService.get_player_compensation()
+	var sdelta: float = delta * comp
+	intent.poll(sdelta)
+	_tick_timers(sdelta)
 	_prev_vy = velocity.y
 
 	var prev_state: int = state
-	var next: int = (_states[state] as PlayerState).physics_update(delta)
+	var next: int = (_states[state] as PlayerState).physics_update(sdelta)
+	var saved_velocity: Vector3 = velocity
+	velocity = saved_velocity * comp
 	move_and_slide()
+	velocity = saved_velocity
 	_check_landing()
 
 	if next != state:
