@@ -27,7 +27,7 @@
 
 1. [x] `godot --headless --path . --quit` clean; `tools\testing\run_tests.cmd` green (15/15 incl. new player suites).
 2. [x] Playground loads headless (`--quit-after 120`) with no script errors; player stands idle on ground. Plus a synthetic-input probe run (walk/sprint/jump/fly/hover/descend all exercised headless; probe deleted after use, evidence in worklog).
-3. [ ] **Owner gate (manual, cannot be automated):** 10 min objective-free play; takeoff/cruise/landing feel good on KBM (and pad if available); frame time <16.6 ms in playground (overlay). Critique notes → first tasks of Sprint 03 / tuning tweaks. **M2 blocked until this passes.**
+3. [x] **Owner gate (manual): PASSED 2026-12-13** — owner playtested KBM + controller: "fun and felt good". Polish notes (all addressed in `sprint-02-gate-polish`): longer hold-to-fly (0.4 s tuning `flight_takeoff_hold_time`, probe-verified), low-ledge vault miss fixed via low probe ray (0.5 m step block + probe-verified traversal), wall-press jump velocity spike fixed (scripted-move clamp + jump-cancel), Blank now dead-slots held jump, controller D-pad/Back scramble keys + clearer HUD help. Frame-time criterion accepted on owner's machine feel pass (overlay shipped for future checks). Gate closed; M2 unblocked.
 
 ## project.godot changes (explicit, per AGENTS.md §8)
 

@@ -24,6 +24,7 @@ func test_script_defaults_match_system_specs() -> void:
 	assert_float(t.hover_turn_rate_deg).is_equal_approx(270.0, 0.0001)
 	assert_float(t.fov_base).is_equal_approx(70.0, 0.0001)
 	assert_float(t.fov_cruise).is_equal_approx(100.0, 0.0001)
+	assert_float(t.flight_takeoff_hold_time).is_equal_approx(0.4, 0.0001) # gate polish hold-to-fly
 
 
 func test_committed_tres_loads_with_spec_values() -> void:
@@ -34,6 +35,7 @@ func test_committed_tres_loads_with_spec_values() -> void:
 	assert_float(loaded.sprint_speed).is_equal_approx(18.0, 0.0001)
 	assert_float(loaded.cruise_speed).is_equal_approx(60.0, 0.0001)
 	assert_float(loaded.fov_cruise).is_equal_approx(100.0, 0.0001)
+	assert_float(loaded.flight_takeoff_hold_time).is_equal_approx(0.4, 0.0001)
 
 
 func test_jump_velocity_formula() -> void:

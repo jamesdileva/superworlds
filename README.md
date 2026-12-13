@@ -103,7 +103,7 @@ Definition of done and milestone gates are in [`AGENTS.md`](AGENTS.md) §9/§12 
 
 ## Status
 
-**Pre-production.** Design suite complete (v0.1, Dec 2026). Sprint 1 (Roadmap **M0 Foundations**) done: gdUnit4 wired with a green smoke test, 8 stub test scenes, perf overlay stub. Sprint 2 (**M1 Movement Playground [GATE]**) implemented and machine-verified (15/15 tests, synthetic-input flight probe) — **owner feel playtest pending; M2 blocked until it passes.** Try it: `godot --path . res://tools/test_scenes/movement_playground.tscn` (WASD + mouse; Space hold = fly; F = FP camera; F1–F5 = scrambles).
+**Pre-production.** Design suite complete (v0.1, Dec 2026). Sprint 1 (Roadmap **M0 Foundations**) done: gdUnit4 wired with a green smoke test, 8 stub test scenes, perf overlay stub. Sprint 2 (**M1 Movement Playground [GATE]**) **passed** owner playtest 2026-12-13 (KBM + controller) with gate polish applied (0.4 s hold-to-fly, low-ledge vault fix, wall-jump spike fix — see worklog). Sprint 3 = Roadmap **M2 Powers and Time**.
 
 Roadmap: M0 Foundations → M1 Movement Playground **[GATE]** → M2 Powers & Time → M3 Combat & Impact → M4 Destruction Proof **[GATE]** → M5 City Slice & Streaming → M6 Look Development → M7 Heat & Police → M8 World Director & Villain → M9 The Conductor Boss → M10 Story Slice → M11 Polish & Demo.
 

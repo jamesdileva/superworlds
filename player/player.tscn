@@ -52,6 +52,11 @@ position = Vector3(0, 1.0, 0)
 target_position = Vector3(0, 0, -1.15)
 collision_mask = 1
 
+[node name="WallRayLow" type="RayCast3D" parent="."]
+position = Vector3(0, 0.35, 0)
+target_position = Vector3(0, 0, -1.15)
+collision_mask = 1
+
 [node name="WallRayLeft" type="RayCast3D" parent="."]
 position = Vector3(-0.4, 1.2, 0)
 target_position = Vector3(-0.95, 0, 0)

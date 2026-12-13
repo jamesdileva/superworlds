@@ -93,7 +93,7 @@ func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, sli
 	slide_pressed = swapped.y == 1
 	slide_held = bool(sample["slide_held"])
 	sprint_held = bool(sample["sprint"])
-	jump_held = bool(sample["jump_held"])
+	jump_held = bool(sample["jump_held"]) and allows_jump() # Blank dead-slots held jump too (no flight-engage through Blank)
 
 
 ## Advance scramble cooldowns and active-effect expiry.

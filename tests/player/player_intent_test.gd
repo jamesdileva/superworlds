@@ -70,8 +70,9 @@ func test_blank_suppresses_jump_output() -> void:
 	var intent := _make_intent()
 	assert_bool(intent.apply_scramble(PlayerIntent.ScrambleKind.BLANK, 2.0)).is_true()
 	assert_bool(intent.allows_jump()).is_false()
-	intent.feed_frame(Vector2.ZERO, true, false, false, false, false, 0.016)
+	intent.feed_frame(Vector2.ZERO, true, false, false, true, false, 0.016)
 	assert_bool(intent.jump_pressed).is_false()
+	assert_bool(intent.jump_held).is_false() # gate polish: Blank dead-slots held jump too (no flight through Blank)
 
 
 func test_lag_delays_samples_by_param_seconds() -> void:

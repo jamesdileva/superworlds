@@ -35,9 +35,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
+	# Scramble demo keys: F1-F5 on keyboard; D-pad + Back on controller (gate polish).
 	var kinds: Array[int] = [
 		PlayerIntent.ScrambleKind.SWAP,
 		PlayerIntent.ScrambleKind.INVERT,
@@ -46,11 +44,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		PlayerIntent.ScrambleKind.BLANK,
 	]
 	var codes: Array[Key] = [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5]
-	for i in kinds.size():
-		if key.physical_keycode == codes[i]:
-			var kind: int = kinds[i]
-			var ok: bool = _player.intent.apply_scramble(kind, 3.0)
-			print("Playground scramble ", _player.intent.kind_name(kind), " -> ", "applied" if ok else "REJECTED (active/cooldown)")
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo:
+		for i in kinds.size():
+			if key.physical_keycode == codes[i]:
+				_fire_scramble(kinds[i])
+				return
+	var pad := event as InputEventJoypadButton
+	if pad != null and pad.pressed:
+		var pad_map: Dictionary = {
+			JOY_BUTTON_DPAD_LEFT: PlayerIntent.ScrambleKind.SWAP,
+			JOY_BUTTON_DPAD_RIGHT: PlayerIntent.ScrambleKind.INVERT,
+			JOY_BUTTON_DPAD_UP: PlayerIntent.ScrambleKind.ROTATE,
+			JOY_BUTTON_DPAD_DOWN: PlayerIntent.ScrambleKind.LAG,
+			JOY_BUTTON_BACK: PlayerIntent.ScrambleKind.BLANK,
+		}
+		if pad_map.has(pad.button_index):
+			_fire_scramble(int(pad_map[pad.button_index]))
+
+
+func _fire_scramble(kind: int) -> void:
+	var ok: bool = _player.intent.apply_scramble(kind, 3.0)
+	print("Playground scramble ", _player.intent.kind_name(kind), " -> ", "applied" if ok else "REJECTED (active/cooldown)")
 
 
 func _on_scramble_changed(kind: int, remaining: float) -> void:
@@ -75,7 +90,7 @@ func _build_hud() -> void:
 	layer.add_child(_hud)
 	var help := Label.new()
 	help.position = Vector2(8.0, 64.0)
-	help.text = "WASD/arrows move | Mouse/stick look (click captures mouse, Esc releases)\nSpace jump (hold in air = fly) | Shift sprint/cruise | Ctrl slide (ground) / descend (air)\nF camera mode | F1-F5 scrambles: Swap/Invert/Rotate/Lag/Blank\nWall-run: sprint alongside a wall, press toward it. Mantle/vault: run into ledges."
+	help.text = "WASD/arrows move | Mouse/stick look (click captures mouse, Esc releases)\nSpace jump (HOLD ~0.4s in air = fly) | Shift sprint/cruise | Ctrl slide (ground) / descend (air)\nF camera mode | Scrambles (3s, HUD top-left): F1/D-left Swap jump<->slide | F2/D-right Invert fwd+look | F3/D-up Rotate stick 180 | F4/D-down Lag 200ms | F5/Back Blank jump dead\nWall-run: sprint alongside a wall, press toward it. Mantle/vault/step: run into ledges."
 	layer.add_child(help)
 
 
@@ -104,6 +119,7 @@ func _build_courses() -> void:
 
 	_box(Vector3(70.0, 1.0, 110.0), Vector3(0.0, -0.5, -25.0), ground_mat) # slab, top at y=0
 	_box(Vector3(7.0, 1.0, 0.7), Vector3(0.0, 0.5, -4.0), accent) # vault wall (1.0 m)
+	_box(Vector3(3.0, 0.5, 2.0), Vector3(4.5, 0.25, -1.0), accent) # low step (0.5 m) — gate-polish regression block: run into it from spawn lane right side
 	_box(Vector3(5.0, 1.6, 3.0), Vector3(-5.0, 0.8, -9.0), concrete) # mantle step 1 (1.6 m)
 	_box(Vector3(5.0, 2.4, 3.0), Vector3(-5.0, 1.2, -12.0), concrete) # mantle step 2 (2.4 m)
 	_box(Vector3(4.0, 2.5, 4.0), Vector3(8.0, 1.25, -18.0), accent) # max-height mantle block
