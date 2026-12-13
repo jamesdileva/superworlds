@@ -1,0 +1,297 @@
+class_name PlayerController
+extends CharacterBody3D
+## Sprint 02 (M1, Specs §2): movement state machine host. Owns timers (coyote/buffer),
+## shared movement helpers, facing, and state transitions; per-state motion lives in
+## `player/states/*`. Reads ONLY `PlayerIntent` for input (AGENTS.md §5.3) and emits
+## state changes on `EventBus` (never calls other systems directly).
+##
+## States: GROUNDED / PARKOUR / AIRBORNE / FLYING implemented. COMBAT_DASH, STUNNED and
+## SUPPRESSED are reserved enum values (classes land with M2/M9) and are never entered in M1.
+
+enum State { GROUNDED, PARKOUR, AIRBORNE, FLYING, COMBAT_DASH, STUNNED, SUPPRESSED }
+enum ParkourMode { NONE, SLIDE, VAULT, MANTLE, WALLRUN }
+
+@export var tuning: MovementTuning
+
+var state: int = State.GROUNDED
+var parkour_mode: int = ParkourMode.NONE
+var parkour_timer: float = 0.0
+var slide_direction: Vector3 = Vector3.ZERO
+var scripted_from: Vector3 = Vector3.ZERO
+var scripted_to: Vector3 = Vector3.ZERO
+var scripted_duration: float = 0.0
+var wallrun_direction: Vector3 = Vector3.ZERO
+var wallrun_normal: Vector3 = Vector3.ZERO
+var wallrun_side: int = 0 # -1 left wall, +1 right wall
+var coyote_timer: float = 0.0
+var jump_buffer_timer: float = 0.0
+
+@onready var intent: PlayerIntent = $PlayerIntent
+@onready var rig: CameraRig = $CameraRig
+@onready var mesh_pivot: Node3D = $MeshPivot
+@onready var ray_front: RayCast3D = $WallRayFront
+@onready var ray_left: RayCast3D = $WallRayLeft
+@onready var ray_right: RayCast3D = $WallRayRight
+
+var _states: Dictionary = {}
+var _prev_vy: float = 0.0
+var _was_on_floor: bool = true
+
+
+func _ready() -> void:
+	if tuning == null:
+		tuning = MovementTuning.new()
+	_states = {
+		State.GROUNDED: GroundedState.new(self),
+		State.PARKOUR: ParkourState.new(self),
+		State.AIRBORNE: AirborneState.new(self),
+		State.FLYING: FlyingState.new(self),
+	}
+	GameState.register_player(self)
+	(_states[state] as PlayerState).enter()
+
+
+func _exit_tree() -> void:
+	GameState.unregister_player(self)
+
+
+func _physics_process(delta: float) -> void:
+	intent.poll(delta)
+	_tick_timers(delta)
+	_prev_vy = velocity.y
+
+	var prev_state: int = state
+	var next: int = (_states[state] as PlayerState).physics_update(delta)
+	move_and_slide()
+	_check_landing()
+
+	if next != state:
+		if _states.has(next):
+			(_states[state] as PlayerState).exit()
+			state = next
+			(_states[state] as PlayerState).enter()
+			EventBus.player_state_changed.emit(self, prev_state, state)
+		else:
+			push_warning("PlayerController: reserved state %d has no M1 implementation; staying in %d" % [next, state])
+
+	_update_facing(delta)
+	if intent.cam_mode_pressed:
+		rig.set_first_person(not rig.first_person)
+
+
+func _tick_timers(delta: float) -> void:
+	if intent.jump_pressed:
+		jump_buffer_timer = tuning.input_buffer_time
+	else:
+		jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
+	if is_on_floor():
+		coyote_timer = tuning.coyote_time
+	else:
+		coyote_timer = maxf(coyote_timer - delta, 0.0)
+
+
+func _check_landing() -> void:
+	var on_floor_now: bool = is_on_floor()
+	if not _was_on_floor and on_floor_now and _prev_vy <= -tuning.hard_land_speed:
+		EventBus.player_hard_landed.emit(self, -_prev_vy)
+	_was_on_floor = on_floor_now
+
+
+# --- Shared movement helpers (used by states) ---
+
+func get_gravity_strength() -> float: # NOT get_gravity(): PhysicsBody3D owns that name (returns Vector3)
+	return float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * tuning.gravity_scale
+
+
+## Camera-yaw-relative wish direction on the ground plane (length <= 1, analog stick preserved).
+func get_wish_direction() -> Vector3:
+	var basis_yaw: Basis = rig.global_transform.basis
+	var forward: Vector3 = -basis_yaw.z
+	forward.y = 0.0
+	if forward.length() > 0.001:
+		forward = forward.normalized()
+	var right: Vector3 = basis_yaw.x
+	right.y = 0.0
+	if right.length() > 0.001:
+		right = right.normalized()
+	var wish: Vector3 = right * intent.move_vector.x - forward * intent.move_vector.y
+	if wish.length() > 1.0:
+		wish = wish.normalized()
+	return wish
+
+
+## Full-3D flight wish: camera look direction (with pitch) + strafing on the yaw plane.
+func get_flight_wish_direction() -> Vector3:
+	var look: Vector3 = rig.get_look_direction()
+	var right: Vector3 = rig.global_transform.basis.x
+	right.y = 0.0
+	if right.length() > 0.001:
+		right = right.normalized()
+	var wish: Vector3 = look * (-intent.move_vector.y) + right * intent.move_vector.x
+	if wish.length() > 1.0:
+		wish = wish.normalized()
+	return wish
+
+
+func horizontal_velocity() -> Vector3:
+	return Vector3(velocity.x, 0.0, velocity.z)
+
+
+func horizontal_speed() -> float:
+	return horizontal_velocity().length()
+
+
+func set_horizontal(v: Vector3) -> void:
+	velocity.x = v.x
+	velocity.z = v.z
+
+
+## Analog target speed: stick magnitude lerps walk->run; sprint held boosts to sprint speed.
+func ground_target_speed() -> float:
+	var analog: float = clampf(intent.move_vector.length(), 0.0, 1.0)
+	if analog < 0.05:
+		return 0.0
+	if intent.sprint_held and analog > 0.5:
+		return tuning.sprint_speed
+	return lerpf(tuning.walk_speed, tuning.run_speed, analog)
+
+
+func apply_horizontal(delta: float, wish: Vector3, target_speed: float, accel: float) -> void:
+	set_horizontal(horizontal_velocity().move_toward(wish * target_speed, accel * delta))
+
+
+func apply_ground(delta: float) -> void:
+	var wish: Vector3 = get_wish_direction()
+	var rate: float = tuning.ground_accel if wish.length() > 0.05 else tuning.ground_decel
+	apply_horizontal(delta, wish, ground_target_speed(), rate)
+
+
+## Consumes the buffered jump when grounded (or within coyote time if allowed).
+func try_consume_jump(allow_coyote: bool) -> bool:
+	if jump_buffer_timer <= 0.0:
+		return false
+	if is_on_floor() or (allow_coyote and coyote_timer > 0.0):
+		jump_buffer_timer = 0.0
+		coyote_timer = 0.0
+		return true
+	return false
+
+
+func facing_direction() -> Vector3:
+	var f: Vector3 = -mesh_pivot.global_transform.basis.z
+	f.y = 0.0
+	if f.length() > 0.001:
+		return f.normalized()
+	return Vector3.FORWARD
+
+
+## Global Y of the top face of the obstacle the front ray is hitting, or -INF when none.
+func probe_forward_top() -> float:
+	if not ray_front.is_colliding():
+		return -INF
+	var hit: Vector3 = ray_front.get_collision_point()
+	var from := Vector3(hit.x, global_position.y + tuning.mantle_max_height + 1.0, hit.z)
+	var to := Vector3(hit.x, global_position.y - 1.0, hit.z)
+	var params := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var result: Dictionary = get_world_3d().direct_space_state.intersect_ray(params)
+	if result.is_empty():
+		return -INF
+	return (result["position"] as Vector3).y
+
+
+## Where a vault/mantle hop should land: just past the probed edge, on top of it.
+func scripted_landing_ahead(top_y: float) -> Vector3:
+	var hit: Vector3 = ray_front.get_collision_point()
+	var dir: Vector3 = get_wish_direction()
+	if dir.length() < 0.05:
+		dir = facing_direction()
+	var to: Vector3 = Vector3(hit.x, top_y, hit.z) + dir * 0.9
+	to.y = top_y + 0.05
+	return to
+
+
+func begin_parkour(mode: int, duration: float) -> void:
+	parkour_mode = mode
+	parkour_timer = duration
+
+
+func begin_scripted(mode: int, to_pos: Vector3, duration: float) -> void:
+	scripted_from = global_position
+	scripted_to = to_pos
+	scripted_duration = maxf(duration, 0.05)
+	parkour_mode = mode
+	parkour_timer = scripted_duration
+
+
+## Wall-run entry test (airborne states): side ray contact + speed + pressing into the wall.
+func try_enter_wallrun() -> bool:
+	if horizontal_speed() < tuning.run_speed * 0.7:
+		return false
+	var ray: RayCast3D = null
+	var side: int = 0
+	if ray_right.is_colliding():
+		ray = ray_right
+		side = 1
+	elif ray_left.is_colliding():
+		ray = ray_left
+		side = -1
+	else:
+		return false
+	var normal: Vector3 = ray.get_collision_normal()
+	var wish: Vector3 = get_wish_direction()
+	if wish.length() < 0.1 or wish.dot(normal) > -0.15:
+		return false # not pressing toward the wall
+	var h: Vector3 = horizontal_velocity()
+	var tangent: Vector3 = h - normal * h.dot(normal)
+	if tangent.length() < 0.1:
+		return false
+	wallrun_direction = tangent.normalized()
+	wallrun_normal = normal
+	wallrun_side = side
+	begin_parkour(ParkourMode.WALLRUN, tuning.wallrun_duration)
+	velocity.y = 0.0
+	return true
+
+
+func set_first_person_visual(on: bool) -> void:
+	mesh_pivot.visible = not on
+
+
+func state_name() -> String:
+	var base: String = "?"
+	match state:
+		State.GROUNDED:
+			base = "Grounded"
+		State.PARKOUR:
+			base = "Parkour"
+		State.AIRBORNE:
+			base = "Airborne"
+		State.FLYING:
+			base = "Flying"
+		State.COMBAT_DASH:
+			base = "CombatDash"
+		State.STUNNED:
+			base = "Stunned"
+		State.SUPPRESSED:
+			base = "Suppressed"
+	if state == State.PARKOUR:
+		match parkour_mode:
+			ParkourMode.SLIDE:
+				base += "/Slide"
+			ParkourMode.VAULT:
+				base += "/Vault"
+			ParkourMode.MANTLE:
+				base += "/Mantle"
+			ParkourMode.WALLRUN:
+				base += "/WallRun"
+	return base
+
+
+func _update_facing(delta: float) -> void:
+	var dir: Vector3 = get_wish_direction()
+	if dir.length() < 0.05:
+		dir = horizontal_velocity()
+	if dir.length() > 0.5:
+		var target_yaw: float = atan2(-dir.x, -dir.z)
+		var weight: float = 1.0 - exp(-12.0 * delta)
+		mesh_pivot.rotation.y = lerp_angle(mesh_pivot.rotation.y, target_yaw, weight)

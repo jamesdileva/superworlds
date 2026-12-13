@@ -1,0 +1,10 @@
+extends Node
+## Sprint 02 (M1): global signal bus — systems communicate through here, never cross-module calls (AGENTS.md §5.2).
+## No `class_name` on purpose: the autoload identifier `EventBus` IS the API.
+## Signal parameters stay loose (Node3D / int) to avoid class cycles; payloads grow with their systems.
+
+## Emitted when a player's movement state changes. `from_state`/`to_state` are PlayerController.State values.
+signal player_state_changed(player: Node3D, from_state: int, to_state: int)
+
+## Emitted on a hard landing (fall speed above MovementTuning.hard_land_speed). M3 impact feedback listens here.
+signal player_hard_landed(player: Node3D, impact_speed: float)

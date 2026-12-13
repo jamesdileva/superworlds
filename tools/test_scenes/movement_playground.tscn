@@ -1,8 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://tools/perf_overlay/perf_overlay.gd" id="1_overlay"]
+[ext_resource type="Script" path="res://tools/test_scenes/movement_playground.gd" id="2_builder"]
 
 [node name="MovementPlayground" type="Node3D"]
+script = ExtResource("2_builder")
 
 [node name="PerfOverlay" type="CanvasLayer" parent="."]
 script = ExtResource("1_overlay")
