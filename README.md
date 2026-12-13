@@ -21,7 +21,7 @@ You wake up in the rubble of a half-destroyed city with no memory and enormous p
 | --- | --- |
 | Engine | Godot 4.7.2 (Forward+, Jolt physics where configured) |
 | Language | GDScript (static typing); C#/GDExtension only if profiling proves a hotspot |
-| Test framework | _To be decided in Sprint 1 (GUT vs gdUnit4)_ |
+| Test framework | gdUnit4 6.2.1 (`addons/gdUnit4/`, reused from FIRSTBLOOD) |
 | Architecture | Data-driven `.tres` resources, `EventBus` signals, `PlayerIntent` (never raw `Input`), `TimeService` (never raw `Engine.time_scale`) |
 
 See [`AGENTS.md`](AGENTS.md) for the full architecture rules, code style, and performance budgets. **Read it before contributing.**
@@ -65,8 +65,8 @@ godot --path .
 # Run a test scene (once scenes exist, e.g. movement playground)
 godot --path . res://tools/test_scenes/movement_playground.tscn
 
-# Run tests (framework TBD in Sprint 1; template shown)
-godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+# Run tests (gdUnit4 wrapper; append -a tests/core for one suite)
+tools\testing\run_tests.cmd
 ```
 
 > `.godot/` and editor cache are git-ignored. Never hand-edit `.godot/` or `*.import` files.
@@ -103,7 +103,7 @@ Definition of done and milestone gates are in [`AGENTS.md`](AGENTS.md) §9/§12 
 
 ## Status
 
-**Pre-production.** Design suite complete (v0.1, Dec 2026). Next: Sprint 1 = Roadmap **M0 Foundations** — Godot project scaffold, test framework decision, empty test scenes, performance overlay.
+**Pre-production.** Design suite complete (v0.1, Dec 2026). Sprint 1 (Roadmap **M0 Foundations**) done: gdUnit4 wired with a green smoke test, 8 stub test scenes, perf overlay stub. Next: Sprint 2 = Roadmap **M1 Movement Playground** (the first gate).
 
 Roadmap: M0 Foundations → M1 Movement Playground **[GATE]** → M2 Powers & Time → M3 Combat & Impact → M4 Destruction Proof **[GATE]** → M5 City Slice & Streaming → M6 Look Development → M7 Heat & Police → M8 World Director & Villain → M9 The Conductor Boss → M10 Story Slice → M11 Polish & Demo.
 

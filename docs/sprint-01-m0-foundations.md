@@ -9,11 +9,13 @@
 ## Scope (in)
 
 - [x] Godot 4 project + folder structure from `AGENTS.md` §4 (minimal `project.godot`, Forward+, Jolt; `.gitkeep` skeleton) — done in Sprint 0 bootstrap, verify import passes.
-- [ ] **Decide test framework: GUT vs gdUnit4** — pick one, record rationale in `worklog.md`. Criteria: headless CLI runner, works on Godot 4.7, simple enough for logic tests (cooldowns, heat decay, plot advance, save migration, rewind buffer).
-- [ ] Install the chosen framework under `addons/`, add **one passing example test** in `tests/`, wire the headless test command in `AGENTS.md` §3 / `README.md`.
-- [ ] Create empty stub test scenes listed in System Specs §12 (`tools/test_scenes/`): `movement_playground`, `power_arena`, `combat_arena`, `destruction_range`, `heat_sandbox`, `director_sim`, `boss_conductor`, `customization_room`. Each loads headless with no errors (placeholder geometry is fine).
-- [ ] Performance overlay stub: FPS, frame time, VRAM, active physics bodies (autoload or debug scene under `tools/` — decide placement, keep it out of release builds behind a flag).
-- [ ] Placeholder asset conventions: `assets/` subfolders (models/audio/VFX) + one-line style note pointing at Roadmap M6 style guide (not the full guide yet).
+- [x] **Decide test framework: GUT vs gdUnit4** — DECIDED: **gdUnit4 6.2.1**, copied from the FIRSTBLOOD project (`C:\Users\j\Projects\FIRSTBLOOD\addons\gdUnit4`, same Godot 4.7). Rationale in `worklog.md` Sprint 01.
+- [x] Install the chosen framework under `addons/`, add **one passing example test** in `tests/`, wire the headless test command in `AGENTS.md` §3 / `README.md`. → `tools/testing/run_tests.cmd`; `tests/core/scaffold_test.gd` (3 tests, green).
+- [x] Create empty stub test scenes listed in System Specs §12 (`tools/test_scenes/`): `movement_playground`, `power_arena`, `combat_arena`, `destruction_range`, `heat_sandbox`, `director_sim`, `boss_conductor`, `customization_room`. Each loads headless with no errors (verified, exit 0, no SCRIPT ERROR).
+- [x] Performance overlay stub: FPS, frame time, VRAM, active physics bodies. Placement DECIDED: `tools/perf_overlay/perf_overlay.gd` (`PerfOverlay`, CanvasLayer), attached manually per test scene (attached to `movement_playground` as proof) — NOT an autoload, NOT in the main scene. Refresh throttled (4 Hz default).
+- [x] Placeholder asset conventions: `assets/{models,audio,vfx}/` + `assets/README.md` pointing at Roadmap M6 (not the full guide yet).
+
+**`project.godot` changes (Sprint 01):** `[editor_plugins] enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")` — required so gdUnit4 loads in the editor. No input-map or autoload changes (overlay is deliberately not an autoload).
 
 ## Out of scope
 

@@ -30,14 +30,14 @@ If code and docs disagree, tell the developer, then update whichever is wrong. D
 
 ## 3. Commands
 
-Verified 2026-12-13: Godot **4.7.2.stable.official** on `PATH` as `godot`. Test framework decision pending (Sprint 1, M0) — replace the GUT template command once chosen. See `docs/sprint-01-m0-foundations.md`.
+Verified 2026-12-13: Godot **4.7.2.stable.official** (winget exe; also on `PATH` as `godot`). Test framework: **gdUnit4 6.2.1** (`addons/gdUnit4/`, reused from the FIRSTBLOOD project — same engine version). Suites under `tests/` mirroring runtime dirs (`*_test.gd`, `extends GdUnitTestSuite`). See `docs/sprint-01-m0-foundations.md`.
 
 ```bash
 # Check that the project imports and scripts parse
 godot --headless --path . --quit
 
-# Run the test suite (GUT assumed)
-godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+# Run the test suite (gdUnit4 via wrapper; sets GODOT_BIN, append -a tests/core for one suite)
+tools\testing\run_tests.cmd
 
 # Run a specific test scene or the game
 godot --path . res://tools/test_scenes/movement_playground.tscn
