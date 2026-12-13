@@ -1,0 +1,112 @@
+# SuperWorlds
+
+A third-person, open-world superhero action game built in **Godot 4** (GDScript).
+
+You wake up in the rubble of a half-destroyed city with no memory and enormous power. Cops hunt you, a villain is already scheming, and clues suggest you caused the destruction yourself. Fly, run, smash, and slow time — then choose whether to atone or finish what you started.
+
+**Target hardware: 4 GB VRAM.** Performance is a feature: 60 fps goal / 30 fps floor, under 3 GB VRAM in a typical scene, hard cap of 200 active rigid-body debris chunks (tunable).
+
+## Design pillars
+
+1. **Movement is the game** — flight, wall-running, and parkour must feel good before anything else.
+2. **Impact over realism** — hitstop, camera shake, debris, shockwaves. Buildings pay the price.
+3. **The city never sits still** — villains plot, events spawn, cops escalate.
+4. **Power is fun, restriction is spice** — counters (dampeners, scrambles) are short, telegraphed, and escapable. Never more than 4 seconds.
+5. **Choice changes the story** — hero or villain is a real fork, not a reskin.
+6. **Small, deep worlds** — compact, dense sandboxes with their own villain, loaded one at a time.
+
+## Tech stack
+
+| | |
+| --- | --- |
+| Engine | Godot 4.7.2 (Forward+, Jolt physics where configured) |
+| Language | GDScript (static typing); C#/GDExtension only if profiling proves a hotspot |
+| Test framework | _To be decided in Sprint 1 (GUT vs gdUnit4)_ |
+| Architecture | Data-driven `.tres` resources, `EventBus` signals, `PlayerIntent` (never raw `Input`), `TimeService` (never raw `Engine.time_scale`) |
+
+See [`AGENTS.md`](AGENTS.md) for the full architecture rules, code style, and performance budgets. **Read it before contributing.**
+
+## Documentation
+
+Design docs live in [`docs/`](docs/):
+
+| Doc | What it covers |
+| --- | --- |
+| [Vision, Pillars & Technical Architecture](docs/Superhero%20Open%20World%20Vision%2C%20Pillars%20%26%20Technical%20Architecture.md) | Pitch, pillars, Godot decision, module layout, performance budgets |
+| [Game Design Document](docs/Superhero%20Open%20World%20Game%20Design%20Document.md) | Core loops, controls, movement, powers, hero/villain fork, world design |
+| [System Specifications](docs/Superhero%20Open%20World%20System%20Specifications.md) | Per-system numbers + acceptance criteria (input, movement, abilities, time, combat, destruction, heat, world director, save) |
+| [Roadmap](docs/Superhero%20Open%20World%20Roadmap.md) | Milestones M0–M11 with exit criteria, gates, and cut list |
+| [Narrative Bible](docs/Superhero%20Open%20World%20Narrative%20Bible.md) | Story canon, reveal ladder, characters, tone guide (spoiler-heavy) |
+
+Process docs:
+
+| Doc | Purpose |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | Rules for AI coding agents and contributors |
+| [`worklog.md`](worklog.md) | Sprint log: what shipped, decisions made, playtest critique notes |
+| [`docs/sprint-01-m0-foundations.md`](docs/sprint-01-m0-foundations.md) | Current sprint plan (Roadmap M0) |
+
+All character, villain, and city names in the docs are **placeholders**. Logic must use ids and data resources, never hard-coded names.
+
+## Getting started
+
+Requirements:
+
+- Godot 4.7+ on `PATH` as `godot` (verified: `godot --version` → `4.7.2.stable.official`)
+- Git and GitHub CLI (`gh`) for the sprint workflow
+
+```bash
+# Import check — must pass with no new errors before any task is done
+godot --headless --path . --quit
+
+# Run the game
+godot --path .
+
+# Run a test scene (once scenes exist, e.g. movement playground)
+godot --path . res://tools/test_scenes/movement_playground.tscn
+
+# Run tests (framework TBD in Sprint 1; template shown)
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+```
+
+> `.godot/` and editor cache are git-ignored. Never hand-edit `.godot/` or `*.import` files.
+
+## Repository layout
+
+```
+res://
+  core/          autoloads: GameState, EventBus, TimeService, SaveSystem, WorldDirector
+  player/        controller, state machine, camera, PlayerIntent
+  powers/        AbilityDef/HeroDef runtime, effects
+  combat/        DamageEvent, impact feedback, hit reactions
+  destruction/   building scenes, damage states, debris pool
+  ai/            enemies, cops, civilians, crowd-lite
+  world/         chunk streamer, interiors, districts, blight
+  story/         missions, dialogue, flags
+  ui/            HUD, menus, power wheel
+  data/          .tres resources: abilities, heroes, villains, plots, tuning
+  assets/        models, audio, VFX (follow style guide)
+  tools/         editor scripts, test scenes, helpers
+  tests/         automated tests
+  docs/          design docs, sprint plans
+```
+
+## Workflow (every sprint)
+
+1. **Plan** — write/confirm the sprint doc under `docs/` (scope, tasks, exit criteria).
+2. **Scope** — keep it inside one Roadmap milestone; extras go to `docs/ideas.md`, not the build.
+3. **Implement** — branch per task, small commits, data-driven (no hard-coded tuning numbers).
+4. **Verify** — import check + tests + relevant test scene must pass; report performance numbers.
+5. **Commit + push** — clear messages; log the sprint in [`worklog.md`](worklog.md).
+
+Definition of done and milestone gates are in [`AGENTS.md`](AGENTS.md) §9/§12 and the [Roadmap](docs/Superhero%20Open%20World%20Roadmap.md).
+
+## Status
+
+**Pre-production.** Design suite complete (v0.1, Dec 2026). Next: Sprint 1 = Roadmap **M0 Foundations** — Godot project scaffold, test framework decision, empty test scenes, performance overlay.
+
+Roadmap: M0 Foundations → M1 Movement Playground **[GATE]** → M2 Powers & Time → M3 Combat & Impact → M4 Destruction Proof **[GATE]** → M5 City Slice & Streaming → M6 Look Development → M7 Heat & Police → M8 World Director & Villain → M9 The Conductor Boss → M10 Story Slice → M11 Polish & Demo.
+
+## License
+
+Source-visible for development. All rights reserved — no license granted for reuse until a `LICENSE` file is added.

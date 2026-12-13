@@ -1,0 +1,9 @@
+# Godot 4 — generated/import cache (NEVER commit .godot/, see AGENTS.md §8)
+.godot/
+.import/
+export.cfg
+export_presets.cfg
+*.tmp
+.mono/
+data_*/
+mono_crash.*.json
