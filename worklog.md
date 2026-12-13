@@ -165,3 +165,32 @@ Keep entries short. Update at sprint close, not per commit.
 **Known limitations:** no rewind (cut-list, post-slice); no audio in slow-mo yet; beam alpha doesn't fade (pivot node, frees at TTL — visual pop acceptable M2); dummy `take_damage` via `call()` (decoupling over typing until M3 combat types land).
 
 **Next:** Sprint 04 = Roadmap **M3 Combat and Impact** (`DamageEvent` pipeline, hitstop/shake/distortion package, thug+cop archetypes, combat arena, grabs/throws stub).
+
+---
+
+## 2026-12-13 — Sprint 04: M3 Combat and Impact (+ M2 owner-note fixes)
+
+**M2 owner notes (fixed first, same branch):**
+- Wheel aim no longer turns you around: player rooted while wheel held (wish forced zero ground+flight; S/back still selects Down quadrant; right-stick preferred when present). Probe: displacement 0.3 m / yaw Δ0.0 during wheel+S hold.
+- Clap projects forward: data `range_m=6, radius=4.5` via throwaway load-modify-save script; runner detonates sphere ahead with force away from player (radial fallback kept for range-0 defs).
+- Punch-juggle/hover chains: owner-loved emergent tech — kept deliberately, no change.
+
+**Shipped**
+- `DamageEvent` (RefCounted): source/target/amount/type(impact/energy/sonic/psychic/tech)/force_vector/tags + tier helper. Runner builds events per target (melee/slam=impact, laser=energy, clap=sonic); legacy `take_damage` kept as fallback, TrainingDummy migrated onto HealthComponent behind the same `apply_damage_event` contract.
+- `HealthComponent`: clamp/die-once/no-post-death-heal/reset semantics, `damaged/died/health_changed`, emits `EventBus.impact_occurred(pos, force_magnitude)` on applied damage.
+- Impact package: `TimeService.request_hitstop` (msec expiry, restores slow-mo scale, compensation=1.0 during hitstop so player freezes too, slow-mo requests rejected mid-hitstop), `CameraRig.add_shake` (trauma² FastNoise h/v offsets both cameras), `CombatTuning` resource (hitstop 0.033/0.083/0.15 s, tiers at force 12/22, sparks 6/14/26) + `ImpactService` autoload (tier→hitstop+shake+sparks; bursts freed by ignore-timescale timer). **Deferred explicitly:** sound layers (no audio assets until M6) and screen distortion (M6 look-dev shader) — sprint doc notes both.
+- Enemies: `EnemyDef` data (`thug.tres` rusher/melee/flees <25% HP; `cop.tres` ranged standoff 8 m, 0.5 s telegraph hitscan w/ aim error), `EnemyActor` (health comp, knockback+force-scaled stagger, separation cache, death fall+4 s respawn, thrown-impact self+splash). Single-script sectioned states (documented deviation from per-state files; one skeleton shared by archetypes).
+- Grab/throw: `GrabController` (player child, named node) — nearest front enemy within 2.4 m held at chest-forward point (damageable while held), press again throws facing×17+up×6; player death auto-releases. Intent `grab` (N/Back) through the lag pipeline.
+- Player health (100) + death stub: respawn at first-frame spawn capture with reset (observed live in probe). Cop/thug damage routes through `DamageEvent` with a small horizontal player shove.
+- Combat arena: 6 thugs + 3 cops, cover blocks, HUD (HP/alive/state), F7 stress ring (+10 thugs ≈19 actors) for the owner ≥45 fps overlay check.
+- Tests: health (4), damage-event tiers (3), combat-tuning (2) → suite **36/36**. (First run: 1 failure = GDScript lambda capture-by-value in the test counter — fixed with FIRSTBLOOD's array-counter pattern; component was correct.)
+
+**Probe evidence (synthetic drive, real-time, deleted after use):** thug Idle→Chase→Attack; punch 50→32 HP (exact 18); player HP 100→88 (thug melee 12); cop Attack pressure (68→44→12 across reports while standing still); grab→thug Held at hold point (held=true, y=1.42); throw→Thrown, 8.8 m travel; wheel-root displacement 0.3 m, yaw Δ0.0; player death→respawn cycles observed; `TIMESCALE_AT_FINAL=1.0` after continuous combat. Probe's last phase hung on a single-shot frame check (probe bug — arena idled/looped deaths until tool timeout, all by-design behavior); evidence above is from the log before the hang. No script errors in any run.
+
+**Decisions:** `take_damage` legacy fallback retained one sprint (dummy/tests); cop fire = analytic hitscan+error (no projectile entities until M5/M7 tech tiers); thrown-impact numbers are first-tune stubs in code constants (promote to CombatTuning when M4 destruction rebalances forces); enemy fill light — no per-enemy lights (VRAM).
+
+**project.godot changes:** `[autoload]` +ImpactService; `[input]` +grab. No physics/render changes.
+
+**Known limitations:** hitscan cops can hit through the aim-error model only (LOS ray is world-masked; no crouch/cover states); thrown-enemy splash uses one sphere query at impact frame; player death stub (proper respawn points M7); sound/distortion deferred as above; 20-enemy fps is owner-overlay-verified, not headless-assertable.
+
+**Next:** Sprint 05 = Roadmap **M4 Destruction Proof [GATE]** — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

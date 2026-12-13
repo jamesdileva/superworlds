@@ -13,6 +13,9 @@ var first_person: bool = false
 var _target: PlayerController
 var _yaw: float = 0.0
 var _pitch: float = 0.0
+var _trauma: float = 0.0 # M3 impact shake (trauma^2 noise offsets, decays over time)
+var _shake_time: float = 0.0
+var _noise: FastNoiseLite = FastNoiseLite.new()
 
 @onready var _pitch_pivot: Node3D = $PitchPivot
 @onready var _spring: SpringArm3D = $PitchPivot/SpringArm3D
@@ -50,6 +53,30 @@ func _process(delta: float) -> void:
 	var ratio: float = clampf(speed / tuning.cruise_speed, 0.0, 1.0)
 	_spring.spring_length = lerpf(tuning.camera_distance, tuning.camera_distance_cruise, ratio)
 	_cam_3p.fov = tuning.flight_fov(ratio)
+	_update_shake(delta)
+
+
+## Add impact trauma (0..1+): shake amplitude is trauma^2, decays ~1.8/s (M3 impact package).
+func add_shake(amount: float) -> void:
+	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+
+
+func _update_shake(delta: float) -> void:
+	if _trauma <= 0.001:
+		_cam_3p.h_offset = 0.0
+		_cam_3p.v_offset = 0.0
+		_cam_1p.h_offset = 0.0
+		_cam_1p.v_offset = 0.0
+		return
+	_shake_time += delta * 30.0
+	var s: float = _trauma * _trauma
+	var h: float = _noise.get_noise_1d(_shake_time * 1.7) * 0.35 * s
+	var v: float = _noise.get_noise_1d(_shake_time * 1.3 + 100.0) * 0.35 * s
+	_cam_3p.h_offset = h
+	_cam_3p.v_offset = v
+	_cam_1p.h_offset = h
+	_cam_1p.v_offset = v
+	_trauma = maxf(_trauma - delta * 1.8, 0.0)
 
 
 func set_first_person(on: bool) -> void:

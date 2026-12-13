@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://ai/enemy_def.gd" id="1_ed"]
+
+[resource]
+script = ExtResource("1_ed")
+id = &"cop"
+display_name = "Cop"
+max_health = 70.0
+move_speed = 3.2
+ranged = true
+preferred_range = 8.0
+attack_range = 18.0
+attack_damage = 8.0
+attack_cooldown = 1.6
+attack_aim_time = 0.5
+xp_reward = 70.0
+flee_health_frac = 0.0
+color = Color(0.28, 0.38, 0.72, 1)

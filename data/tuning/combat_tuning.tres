@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="CombatTuning" format=3]
+
+[ext_resource type="Script" path="res://data/tuning/combat_tuning.gd" id="1_ct"]
+
+[resource]
+script = ExtResource("1_ct")
+hitstop_light_sec = 0.033
+hitstop_heavy_sec = 0.083
+hitstop_massive_sec = 0.15
+force_heavy_threshold = 12.0
+force_massive_threshold = 22.0
+shake_light = 0.15
+shake_heavy = 0.45
+shake_massive = 0.9
+sparks_light = 6
+sparks_heavy = 14
+sparks_massive = 26
+stagger_base_duration = 0.25
