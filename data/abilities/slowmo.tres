@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://powers/effect_def.gd" id="1_5tuyv"]
+[ext_resource type="Script" path="res://powers/ability_def.gd" id="2_xo3kj"]
+
+[sub_resource type="Resource" id="Resource_n63sc"]
+script = ExtResource("1_5tuyv")
+kind = 4
+damage = 0.0
+damage_per_level = 0.25
+range_m = 0.0
+radius = 0.0
+force = 0.0
+duration = 2.0
+
+[resource]
+script = ExtResource("2_xo3kj")
+id = &"slowmo"
+display_name = "Slow-Motion"
+cooldown = 12.0
+unlock_level = 3
+effects = Array[ExtResource("1_5tuyv")]([SubResource("Resource_n63sc")])

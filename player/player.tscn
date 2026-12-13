@@ -1,9 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://player/player_controller.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://player/player_intent.gd" id="2_intent"]
 [ext_resource type="Script" path="res://player/camera_rig.gd" id="3_rig"]
 [ext_resource type="Resource" path="res://data/tuning/movement_tuning.tres" id="4_tuning"]
+[ext_resource type="Resource" path="res://data/heroes/flier_bruiser.tres" id="5_hero"]
+[ext_resource type="Script" path="res://powers/ability_runner.gd" id="6_runner"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_capsule"]
 radius = 0.35
@@ -46,6 +48,10 @@ surface_material_override/0 = SubResource("Mat_nose")
 
 [node name="PlayerIntent" type="Node" parent="."]
 script = ExtResource("2_intent")
+
+[node name="AbilityRunner" type="Node" parent="."]
+script = ExtResource("6_runner")
+hero_def = ExtResource("5_hero")
 
 [node name="WallRayFront" type="RayCast3D" parent="."]
 position = Vector3(0, 1.0, 0)

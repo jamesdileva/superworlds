@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 		return
 	var intent: PlayerIntent = _target.intent
 	var px: Vector2 = intent.consume_look_mouse_px()
-	var stick_rate: float = tuning.stick_look_speed_rad * delta
+	# M2: stick-look runs on player time so it doesn't crawl during slow-motion (mouse px is delta-free).
+	var stick_rate: float = tuning.stick_look_speed_rad * delta * TimeService.get_player_compensation()
 
 	_yaw -= px.x * tuning.mouse_sensitivity + intent.look_stick.x * stick_rate
 	_pitch -= px.y * tuning.mouse_sensitivity + intent.look_stick.y * stick_rate

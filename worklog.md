@@ -131,3 +131,37 @@ Keep entries short. Update at sprint close, not per commit.
 **Verification:** editor import clean, import check exit 0, tests **15/15** (updated Blank-held + takeoff-hold asserts in script AND `.tres`), probe2 evidence above, zero script errors. Probe files deleted after use.
 
 **Next:** Sprint 03 = Roadmap **M2 Powers and Time** (slow-mo spike first, per Roadmap).
+
+---
+
+## 2026-12-13 — Sprint 03: M2 Powers and Time
+
+**Shipped**
+- `TimeService` autoload (`core/time_service.gd`): sole writer of `Engine.time_scale`; real-clock expiry; compensation = clamp(1/scale, cap 4); `slowmo_changed` signal.
+- Player compensation in `PlayerController` (player-time sdelta for states/timers/intent; velocity scaled only around `move_and_slide`) + camera stick-look compensation in `CameraRig`.
+- Data model (`powers/`): `AbilityDef`, `EffectDef` (5 kinds), `HeroDef`. Data generated into `data/abilities/{punch,slam,laser,clap,slowmo}.tres` + `data/heroes/flier_bruiser.tres` by throwaway generator (hero references ability files via ext_resource — fixed after first gen embedded copies). Unlocks per GDD (punch 1, slam/slow-mo 3, laser 5, clap 10); punch+slow-mo cooldown-based, others energy+cooldown (M2 data choice, tuning lives in .tres).
+- `AbilityRunner` (player child): energy 100 (5/s out / 2/s in-combat), cooldowns, XP/level stub (need=100×level), unlock gating, effect execution (layer-4 shape-query damage + knockback to `take_damage`, punch lunge, beam/ring/burst VFX with owned lifetimes, slow-mo via TimeService), power-wheel hold/release quadrant casting.
+- Intent: `ability_punch/slam/laser/clap/slowmo` + `power_wheel` (J/K/L/U/I+Tab; X/Y/RT/DpadUp/DpadRight/LB), lag-pipelined like other pulses; SWAP scramble documented as jump/slide-only.
+- Power arena: static dummy row (60 XP), 2 patrol dummies, spinner AnimationPlayer proxy, ambient particles, HUD (level/XP/energy/cooldowns/slow-mo), wheel quadrant labels, F6 +1000 XP debug, level/slow-mo console echoes. `TrainingDummy`: hp, flash, knockback settle, death fall+3 s respawn, patrol.
+- Tests: `time_service_test` (5), `ability_runner_test` (7); intent tests updated for new feed params. Suite **27/27 green**.
+
+**Slow-mo spike verdict (probe, real-clock headless rates, deleted after use):** NORMAL window — player sprint-rate 13.1 m/s, patrol dummy 2.00 m/s (= patrol_speed exactly), spinner 5.03 rad/0.8 s (=1 rev/s). SLOW-MO (0.3×, comp 3.33) — player **14.1 m/s (within 7% of normal)**, dummy 0.63 m/s (~0.3×), spinner 1.54 rad (~0.3×); expiry restored `Engine.time_scale=1.0`. **Approach validated for physics + animation; per-object fallback not needed.** Particles ride engine time scaling (owner visual check in arena); audio pitch deferred to M6 (no assets yet).
+
+**Decisions**
+- Linear per-level growth fields instead of `Curve` resources (documented deviation; swap when balance needs shape).
+- FX spawn under scene root, never player body (parenting bug caught on review pre-run).
+- Costs/cooldowns/unlocks are data; runner bookkeeping is owner-less-safe so tests need no world.
+- Wheel = hold + move-stick quadrant + release cast (Up punch / Right slam / Down clap / Left laser); slow-mo stays a dedicated key/Dpad-right. Full radial UI polish → M6/M10.
+
+**Critique**
+- Feel: owner arena spot-check pending (non-blocking): cast feel, beam/ring readability, wheel discoverability, slow-mo hitch check on target hardware.
+- Bugs found+fixed pre-run: FX parenting (player-local double offset), hero .tres embedding copies instead of file references. Zero script errors in arena/probe runs.
+- Ideas: damage numbers + impact package land M3 (already planned).
+
+**Verification:** editor import clean; import check exit 0; tests 27/27; arena 60-frame load clean; spike probe numbers above. No performance regression expected (arena is light; slow-mo compensation is O(1) per frame).
+
+**project.godot changes:** `[autoload]` +TimeService; `[input]` +6 actions (generated+probed previously pattern-repeated; deleted generator).
+
+**Known limitations:** no rewind (cut-list, post-slice); no audio in slow-mo yet; beam alpha doesn't fade (pivot node, frees at TTL — visual pop acceptable M2); dummy `take_damage` via `call()` (decoupling over typing until M3 combat types land).
+
+**Next:** Sprint 04 = Roadmap **M3 Combat and Impact** (`DamageEvent` pipeline, hitstop/shake/distortion package, thug+cop archetypes, combat arena, grabs/throws stub).
