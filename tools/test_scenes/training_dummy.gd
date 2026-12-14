@@ -75,6 +75,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _mesh_pivot != null:
 			_mesh_pivot.rotation.x = move_toward(_mesh_pivot.rotation.x, -PI * 0.5, delta * 6.0)
+			_mesh_pivot.position.y = move_toward(_mesh_pivot.position.y, 0.4, delta * 3.0) # rest ON floor (shared fix with EnemyActor)
 		if _respawn_t <= 0.0:
 			_respawn()
 		return
@@ -100,5 +101,6 @@ func _respawn() -> void:
 	velocity = Vector3.ZERO
 	if _mesh_pivot != null:
 		_mesh_pivot.rotation = Vector3.ZERO
+		_mesh_pivot.position = Vector3.ZERO
 	if _body_mesh != null:
 		_body_mesh.scale = Vector3.ONE
