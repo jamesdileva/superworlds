@@ -235,7 +235,12 @@ func _collapse_dead_regions(impulse_dir: Vector3) -> void:
 				changed = true
 				for chunk: BuildingChunk in _chunks:
 					if chunk.region == r and not chunk.detached:
-						_detach(chunk, impulse_dir * 4.0 + Vector3(0.0, -2.0, 0.0))
+						# Owner-note fix: collapse must burst OUTWARD — a weak straight-down drop
+						# pancakes into a tower-shaped pile that reads as "didn't fall".
+						var outward: Vector3 = chunk.global_position - Vector3(global_position.x, chunk.global_position.y, global_position.z)
+						outward = outward.normalized() if outward.length() > 0.01 else Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized()
+						var scatter: Vector3 = impulse_dir * 3.0 + outward * randf_range(3.0, 7.0) + Vector3(randf_range(-2.0, 2.0), randf_range(0.5, 2.5), randf_range(-2.0, 2.0))
+						_detach(chunk, scatter)
 
 
 func _recompute_state() -> void:

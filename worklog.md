@@ -224,4 +224,10 @@ Bonus fix from laser probe: casting slow-mo during a hitstop silently ate its co
 
 **project.godot changes:** none (no new autoloads/input; signals in code only). Collision-mask changes are scene/code-side (player.tscn mask 1→5, combat-arena enemy builder mask 1→5).
 
-**Next:** **OWNER GATE** on destruction feel/fps → then Sprint 06 = Roadmap **M5 City Slice and Streaming**. — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Hotfix 3: range F6/denied feedback + collapse scatter (owner report)
+
+Owner: punch worked (crack tint ✓, boxes scattered behind ✓) but slam/clap "didn't work" and "the tower didn't fall/disappear". Two root causes:
+1. **Slam/clap silent-lock again, scene-specific:** destruction range help promised F6 but the handler was never wired there (only F8/F9), and the range had no denied-cast HUD. Fixed: F6 +1000 XP wired, denied label + runner connection (same pattern as both arenas), help text corrected.
+2. **"Tower didn't fall" was real-feeling, not a freeze bug:** instrumented probe proved chunks detach (freeze=false, sleeping=false), integrate gravity (y 10.5→2.0), and rest correctly. The problem was choreography: collapse impulse was only 4 m/s straight-ish down, so 40 chunks pancaked into a tower-shaped pile in the same footprint — reads as standing from the front. Fix: region-collapse detach now adds radial-outward scatter (3–7 m/s from building axis) + spread. Re-probe screenshot: tower visibly gone, rubble burst across footprint, regions all 0. Punch-grind chain re-verified (8 punches → Rubble 40/40). Suite **49/49**.
+
+**Next:** **OWNER GATE re-check** (slam/clap with F6, collapse readability + fps overlay) → then Sprint 06 = Roadmap **M5 City Slice and Streaming**. — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
