@@ -199,4 +199,10 @@ Owner playtested combat arena: only punch worked, slam/laser keys "did nothing".
 
 Fixes (`fix-cast-feedback`): `AbilityRunner.cast_denied(def, reason)` signal (locked/energy/cooldown/missing) + red HUD line in BOTH arenas ("Laser locked (needs Lv5)" etc. for 2 s); F6 +1000 XP added to combat arena; combat HUD now shows player level; help text states unlock levels. Test added (`test_cast_denied_emits_reason`); suite **37/37**. Arena reload clean. Punch-juggle praise already logged in Sprint 04 — unchanged.
 
+## 2026-12-13 — Hotfix 2: laser beam tree error + "invisible enemies" (`fix-laser-beam`)
+
+Owner reports: (1) laser throws `!is_inside_tree()` at `_spawn_beam` — beam pivot's `global_position` was set before entering the tree. Fixed by add-child-first ordering. Verified headless: all five abilities cast true, zero tree errors, timescale restored.
+(2) "Invisible enemies" in combat arena — diagnosed via two real screenshots (probe scenes, deleted after): living enemies render fine (swarm + sparks + HUD count agree). Culprits were edge cases: corpses rotated about the feet pivot sank half under the floor (fixed: lift pivot +0.4 while falling, reset on respawn; same fix in TrainingDummy), and fled thugs stranded at arena edges alive-but-unfindable (fixed: Idle leash — actors >12 m from home walk back). Probe-launched corpse (intentional 30 m/s test force) confirmed death/respawn flow; not a game bug.
+Bonus fix from laser probe: casting slow-mo during a hitstop silently ate its cooldown (TimeService rejected internally). Now slow-mo requests during hitstop QUEUE and start on expiry (`_has_pending_slowmo`, cleared by stop). New unit test; suite needed hitstop-pump isolation helpers (combat-suite impacts leak 33 ms hitstops across suites) — **38/38 green**.
+
 **Next:** Sprint 05 = Roadmap **M4 Destruction Proof [GATE]** — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

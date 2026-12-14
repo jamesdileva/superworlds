@@ -14,6 +14,10 @@ var _compensation_cap: float = 4.0
 var _end_msec: int = 0
 var _hitstop_active: bool = false
 var _hitstop_end_msec: int = 0
+var _has_pending_slowmo: bool = false # owner-note fix: slow-mo cast during hitstop queues instead of whiffing
+var _pending_scale: float = 0.3
+var _pending_duration: float = 0.0
+var _pending_cap: float = 4.0
 
 
 func _process(_delta: float) -> void:
@@ -21,6 +25,9 @@ func _process(_delta: float) -> void:
 	if _hitstop_active and Time.get_ticks_msec() >= _hitstop_end_msec:
 		_hitstop_active = false
 		Engine.time_scale = _scale if _active else 1.0
+		if _has_pending_slowmo and not _active:
+			_has_pending_slowmo = false
+			request_slowmo(_pending_scale, _pending_duration, _pending_cap)
 	if _active and Time.get_ticks_msec() >= _end_msec:
 		stop_slowmo()
 
@@ -29,8 +36,17 @@ func _process(_delta: float) -> void:
 ## (scale must be in (0, 1); duration must be positive). `compensation_cap` bounds the
 ## player's 1/scale speed-up (Specs §3.3 "capped" player bonus).
 func request_slowmo(world_scale: float, duration_sec: float, compensation_cap: float = 4.0) -> bool:
-	if _active or _hitstop_active or world_scale <= 0.05 or world_scale >= 1.0 or duration_sec <= 0.0:
+	if _active or world_scale <= 0.05 or world_scale >= 1.0 or duration_sec <= 0.0:
 		return false
+	if _hitstop_active:
+		# Queue it: starts the moment hitstop expires instead of whiffing the cast (and its cooldown).
+		if _has_pending_slowmo:
+			return false
+		_has_pending_slowmo = true
+		_pending_scale = world_scale
+		_pending_duration = duration_sec
+		_pending_cap = compensation_cap
+		return true
 	_active = true
 	_scale = world_scale
 	_compensation_cap = compensation_cap
@@ -41,6 +57,7 @@ func request_slowmo(world_scale: float, duration_sec: float, compensation_cap: f
 
 
 func stop_slowmo() -> void:
+	_has_pending_slowmo = false
 	if not _active:
 		return
 	_active = false

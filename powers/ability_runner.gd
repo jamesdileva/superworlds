@@ -307,8 +307,8 @@ func _spawn_beam(from: Vector3, to: Vector3) -> void:
 	if length < 0.05:
 		return
 	var pivot := Node3D.new()
+	_fx_root().add_child(pivot) # must enter tree before global_position/look_at (owner report: "!is_inside_tree" error)
 	pivot.global_position = from
-	_fx_root().add_child(pivot)
 	pivot.look_at(to, Vector3.UP)
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()

@@ -221,7 +221,16 @@ func _has_los_to_target() -> bool:
 
 func _update_idle(delta: float) -> void:
 	_apply_gravity(delta)
-	_steer(delta, Vector3.ZERO, 20.0)
+	# Leash (owner report: "invisible enemies"): fled/stuck actors walk home instead of
+	# standing stranded at arena edges — alive in the HUD count but nowhere to be found.
+	var home_dist: float = global_position.distance_to(_origin)
+	if home_dist > 12.0:
+		var to_home: Vector3 = _origin - global_position
+		to_home.y = 0.0
+		_steer(delta, to_home.normalized() * def.move_speed * 0.7)
+		_face_toward(delta, _origin)
+	else:
+		_steer(delta, Vector3.ZERO, 20.0)
 	move_and_slide()
 	if _target != null and _dist_to_target() <= AGGRO_RANGE:
 		_set_state(State.CHASE)
@@ -374,6 +383,7 @@ func _update_dead(delta: float) -> void:
 	move_and_slide()
 	if _mesh_pivot != null:
 		_mesh_pivot.rotation.x = move_toward(_mesh_pivot.rotation.x, -PI * 0.5, delta * 6.0)
+		_mesh_pivot.position.y = move_toward(_mesh_pivot.position.y, 0.4, delta * 3.0) # rest ON floor, not half-buried
 	if _respawn_t <= 0.0:
 		_respawn()
 
@@ -384,4 +394,5 @@ func _respawn() -> void:
 	_health.reset()
 	if _mesh_pivot != null:
 		_mesh_pivot.rotation = Vector3.ZERO
+		_mesh_pivot.position = Vector3.ZERO
 	_set_state(State.IDLE)
