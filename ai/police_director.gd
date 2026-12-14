@@ -21,6 +21,9 @@ var _last_seen_msec: int = 0
 var _last_cell: Vector2i = Vector2i(9999, 9999)
 var _district_drop_cd: float = 0.0
 var _sync_t: float = 0.0
+var _witness_t: float = 0.0 # M11 perf: LOS raycasts throttled to 5 Hz (seen-state cached)
+var _seen_cached: bool = false
+var _nearest_cached: float = INF
 var _civilian_last_heat: Dictionary = {} # instance_id -> msec
 
 
@@ -85,17 +88,22 @@ func _process(delta: float) -> void:
 func _update_witness_and_decay(delta: float) -> void:
 	if _player == null:
 		return
-	var seen: bool = false
-	var nearest: float = INF
-	for enemy: EnemyActor in _all_spawned():
-		if enemy.is_dead():
-			continue
-		var d: float = enemy.global_position.distance_to(_player.global_position)
-		nearest = minf(nearest, d)
-		if d <= tuning.witness_range_m and _has_los(enemy):
-			seen = true
-	if seen:
+	# M11 perf: witness LOS raycasts at 5 Hz instead of every physics frame per cop.
+	_witness_t -= delta
+	if _witness_t <= 0.0:
+		_witness_t = 0.2
+		_seen_cached = false
+		_nearest_cached = INF
+		for enemy: EnemyActor in _all_spawned():
+			if enemy.is_dead():
+				continue
+			var d: float = enemy.global_position.distance_to(_player.global_position)
+			_nearest_cached = minf(_nearest_cached, d)
+			if d <= tuning.witness_range_m and _has_los(enemy):
+				_seen_cached = true
+	if _seen_cached:
 		_last_seen_msec = Time.get_ticks_msec()
+	var nearest: float = _nearest_cached
 	var since: float = float(Time.get_ticks_msec() - _last_seen_msec) / 1000.0
 	var new_value: float = decay_amount(HeatService.value, since, _is_hidden(), nearest, delta, tuning)
 	if not is_equal_approx(new_value, HeatService.value):

@@ -229,6 +229,7 @@ func _tick_scramble_cycle(delta: float) -> void:
 		pool.append(PlayerIntent.ScrambleKind.LAG)
 	_pending_kind = pool[randi_range(0, pool.size() - 1)]
 	_telegraph_t = tuning.telegraph_sec
+	AudioService.play_at(&"telegraph", global_position, -10.0) # M11 procedural cue
 	if _antenna_mat != null:
 		_antenna_mat.albedo_color = Color(1.0, 0.55, 0.9)
 	var kind_name: String = "scramble"

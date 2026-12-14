@@ -30,6 +30,7 @@ func _ready() -> void:
 		relay.position = p
 		add_child(relay)
 		relay.destroyed.connect(_boss.on_relay_destroyed)
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 
 

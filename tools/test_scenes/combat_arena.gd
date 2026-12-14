@@ -18,6 +18,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_range()
 	_spawn_player()
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 	_player.ability_runner.cast_denied.connect(_on_cast_denied)
 	for p in [Vector3(-3, 0, -2), Vector3(-1.5, 0, -3), Vector3(1.5, 0, -2.5), Vector3(3, 0, -4), Vector3(0, 0, -6), Vector3(-4, 0, -6)]:

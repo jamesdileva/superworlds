@@ -18,6 +18,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_range()
 	_spawn_player()
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 	_player.ability_runner.level_changed.connect(_on_level_changed)
 	_player.ability_runner.cast_denied.connect(_on_cast_denied)

@@ -11,6 +11,13 @@ var _label: Label
 var _elapsed: float = 0.0
 
 
+## Sprint 12: one-line attach for code-built scenes (playground keeps its tscn node).
+static func attach_to(root: Node) -> PerfOverlay:
+	var overlay := PerfOverlay.new()
+	root.add_child(overlay)
+	return overlay
+
+
 func _ready() -> void:
 	_label = Label.new()
 	_label.position = Vector2(8.0, 8.0)

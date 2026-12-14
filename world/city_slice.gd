@@ -22,6 +22,8 @@ var _deny_t: float = 0.0
 var _hud_t: float = 0.0
 
 var _interior_instance: Node3D
+var _last_safe_pos: Vector3 = Vector3(50.0, 0.3, 80.0) # M11 void safety (beyond-edge falls)
+var _safe_t: float = 0.0
 var _active_doors: Array[InteriorDoor] = []
 var _return_pos: Vector3 = Vector3.ZERO
 var _return_yaw: float = 0.0
@@ -59,10 +61,22 @@ func _ready() -> void:
 	WorldDirector.configure(load("res://data/plots/conductor_plot.tres") as PlotDef, true, 1.0)
 	if FileAccess.file_exists("user://world_director_save.json"):
 		WorldDirector.load_from_file("user://world_director_save.json")
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 
 
 func _process(delta: float) -> void:
+	# M11 void safety: remember last grounded spot; flying off the slice edge loops back there.
+	if _player != null:
+		_safe_t -= delta
+		if _safe_t <= 0.0:
+			_safe_t = 0.25
+			if _player.is_on_floor() and _player.global_position.y > -2.0:
+				_last_safe_pos = _player.global_position
+		if _player.global_position.y < -20.0:
+			_player.global_position = _last_safe_pos + Vector3.UP * 0.4
+			_player.velocity = Vector3.ZERO
+			print("City: void fall caught — back to last safe ground")
 	if _deny_t > 0.0:
 		_deny_t -= delta
 		if _deny_label != null:
