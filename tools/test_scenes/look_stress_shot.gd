@@ -44,7 +44,7 @@ func set_look_mode(m: int) -> void:
 		else:
 			mi.material_override = null
 	if _hud != null:
-		var names: Array[String] = ["0 RAW", "1 GRADE", "2 INK (recommended)", "3 TOON"]
+		var names: Array[String] = ["0 RAW", "1 GRADE (interiors)", "2 INK (city) — OWNER PICK", "3 TOON"]
 		_hud.text = "Look mode: %s | Keys 0-3 switch | F6 +1000 XP | Smash the tower, fly, slow-mo (I)" % names[m]
 
 

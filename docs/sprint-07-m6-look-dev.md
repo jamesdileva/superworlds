@@ -25,7 +25,7 @@
 
 1. [x] Import clean; suite green (**57/57**, no new suites needed for visual work). Stress scene error-free in modes 1/2/3 (probe screenshots; shader syntax + exposure fixed across two iterations).
 2. [x] City regenerated chunks stream (probe settle + door close-up: facade now fused to host building, outlines visible at blockout scale).
-3. [ ] **Owner gate:** pick 0/1/2/3 (or hybrid notes) — winner locked into guide + builder flag.
+3. [x] **Owner gate PASSED 2026-12-13:** pick = **INK city + GRADE interiors hybrid**, locked (`m6-direction-lock` branch: interior exit-door outline exception + regen + interior screenshot verified outline-free).
 4. [ ] Budgets owner overlay check in stress scene modes 2/3 (blockout-trivial now; re-measure with real meshes).
 
 ## project.godot changes (explicit)
