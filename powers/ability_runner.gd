@@ -234,7 +234,7 @@ func _damage_sphere(center: Vector3, radius: float, amount: float, base_dir: Vec
 		var dir_norm: Vector3 = dir.normalized() if dir.length() > 0.001 else Vector3.FORWARD
 		# M3 contract: DamageEvent -> apply_damage_event; legacy take_damage kept as fallback.
 		if collider.has_method("apply_damage_event"):
-			var event := DamageEvent.new(_owner_body, collider as Node, amount, dmg_type, dir_norm * force, [tag])
+			var event := DamageEvent.new(_owner_body, collider as Node, amount, dmg_type, dir_norm * force, [tag], center, true)
 			collider.call("apply_damage_event", event)
 		elif collider.has_method("take_damage"):
 			collider.call("take_damage", amount, dir_norm, force)
