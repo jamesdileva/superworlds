@@ -55,6 +55,10 @@ func _ready() -> void:
 	var director := PoliceDirector.new()
 	director.name = "PoliceDirector"
 	add_child(director)
+	# M8: villain plot + encounters (autoload; configure starts the Conductor plot once).
+	WorldDirector.configure(load("res://data/plots/conductor_plot.tres") as PlotDef, true, 1.0)
+	if FileAccess.file_exists("user://world_director_save.json"):
+		WorldDirector.load_from_file("user://world_director_save.json")
 	_build_hud()
 
 
@@ -72,16 +76,30 @@ func _process(delta: float) -> void:
 	var coord: Vector2i = ChunkStreamer.chunk_coord_of(_player.global_position, _streamer.city_def.chunk_size_m) if _streamer.city_def != null else Vector2i.ZERO
 	var status: String = "Interior: %s" % ("Club/Apartment/Lab" if _interior_instance != null else "city")
 	var heat_text: String = "Heat %.0f T%d%s" % [HeatService.value, HeatService.tier, " SUPPRESSED!" if _player.is_suppressed() else ""]
-	_hud.text = "Chunk (%d,%d) | Loaded %d | Speed cap %.0f m/s | %s | %s" % [
-		coord.x, coord.y, _streamer.loaded_count(), _streamer.max_safe_speed(), status, heat_text,
+	var plot_text: String = "%s | Rank %d | Blight here %.0f" % [
+		WorldDirector.get_objective_text(), WorldDirector.rank, WorldDirector.get_blight(coord),
+	]
+	_hud.text = "Chunk (%d,%d) | Loaded %d | Speed cap %.0f m/s | %s | %s | %s" % [
+		coord.x, coord.y, _streamer.loaded_count(), _streamer.max_safe_speed(), status, heat_text, plot_text,
 	]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F6:
-		_player.ability_runner.gain_xp(1000.0)
-		print("City debug: +1000 XP -> level ", _player.ability_runner.level)
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_F6:
+			_player.ability_runner.gain_xp(1000.0)
+			print("City debug: +1000 XP -> level ", _player.ability_runner.level)
+		KEY_F4: # M8 debug: let the current plot stage succeed (ignored)
+			WorldDirector.debug_advance_stage()
+		KEY_F5: # M8 debug: foil the current plot stage
+			WorldDirector.debug_foil_stage()
+		KEY_F8:
+			print("WorldDirector save -> ", WorldDirector.save_to_file("user://world_director_save.json"))
+		KEY_F9:
+			print("WorldDirector load -> ", WorldDirector.load_from_file("user://world_director_save.json"))
 
 
 # --- Chunk hooks: tower injection + persistence, door wiring ---
@@ -158,6 +176,7 @@ func _poll_interior_load() -> void:
 	var status: int = ResourceLoader.load_threaded_get_status(_pending_path)
 	if status == ResourceLoader.THREAD_LOAD_LOADED:
 		var scene := ResourceLoader.load_threaded_get(_pending_path) as PackedScene
+		var was_club_path: bool = _pending_path.contains("club")
 		_pending_path = ""
 		_transitioning = false
 		if scene == null:
@@ -171,6 +190,8 @@ func _poll_interior_load() -> void:
 		_player.velocity = Vector3.ZERO
 		_player.mesh_pivot.rotation.y = 0.0
 		_player.set_meta("in_interior", true) # M7 hide state: indoors decays heat fast
+		if was_club_path:
+			WorldDirector.on_player_entered_club() # M8 fight-club encounter hook
 		_portal_cd = 1.0
 		print("City: entered interior at ", _player.global_position)
 	elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -245,7 +266,7 @@ func _build_hud() -> void:
 	layer.add_child(_hud)
 	var help := Label.new()
 	help.position = Vector2(8.0, 38.0)
-	help.text = "Fly the slice: North=Market, East=Rail Yard, West=generic, South=Club district. Doors: Apartment/Office (Market), Lab (West), Club (South).\nJ/K/L/U/I abilities | N/Back grab | Shift cruise (streaming caps speed at borders) | F6 +1000 XP"
+	help.text = "Fly the slice: North=Market, East=Rail Yard, West=generic, South=Club district. Doors: Apartment/Office (Market), Lab (West), Club (South).\nJ/K/L/U/I abilities | N/Back grab | Shift cruise (streaming caps speed at borders) | F6 +1000 XP | F4/F5 plot debug, F8/F9 director save/load"
 	layer.add_child(help)
 	_deny_label = Label.new()
 	_deny_label.position = Vector2(8.0, 84.0)

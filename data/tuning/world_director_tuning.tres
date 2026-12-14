@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WorldDirectorTuning" format=3]
+
+[ext_resource type="Script" path="res://data/tuning/world_director_tuning.gd" id="1_wt"]
+
+[resource]
+script = ExtResource("1_wt")
+eval_interval_sec = 30.0
+quiet_interval_sec = 60.0
+fail_radius_m = 80.0
+weight_street_crime = 3.0
+weight_villain_agent = 2.0
+weight_rival_hero = 1.0
+weight_fight_club = 1.0
+blight_high_agent_multiplier = 2.0
+heat_rival_multiplier = 1.5

@@ -38,6 +38,7 @@ static func decay_amount(current: float, since_seen_sec: float, hidden: bool, ne
 
 
 func _ready() -> void:
+	add_to_group("police_director") # WorldDirector tracks its civilians for heat attribution
 	if tuning == null:
 		tuning = HeatTuning.new()
 	EventBus.building_damaged.connect(_on_building_damaged)
@@ -309,6 +310,8 @@ func _on_enemy_damaged(event: DamageEvent, enemy: EnemyActor) -> void:
 
 
 func _on_enemy_died(enemy: EnemyActor) -> void:
+	if _player != null and _player.ability_runner != null and enemy.def != null:
+		_player.ability_runner.gain_xp(enemy.def.xp_reward) # M8 note: city kills now progress the player
 	match enemy.def.id:
 		ID_COP, ID_ARMED, ID_DAMPENER:
 			HeatService.add_heat(25.0)

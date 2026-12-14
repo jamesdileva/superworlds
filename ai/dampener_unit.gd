@@ -9,6 +9,9 @@ const MAX_SUPPRESS_SEC: float = 4.0
 const OVERHEAT_SEC: float = 8.0
 
 var _emitter: DampenerEmitter
+var _field_mesh: MeshInstance3D # M7 owner-note fix: visible field dome (was invisible)
+var _field_mat: StandardMaterial3D
+var _field_state: int = -1 # 0 faint, 1 suppressing, 2 overheated, 3 hidden
 var _exposure_t: float = 0.0
 var _overheat_t: float = 0.0
 var _suppressing: bool = false
@@ -31,6 +34,50 @@ func _ready() -> void:
 	_emitter.position = Vector3(0.0, 1.9, 0.5) # back pack (mesh pivot faces -Z)
 	_mesh_pivot.add_child(_emitter)
 	_emitter.destroyed.connect(_on_emitter_destroyed)
+	_build_field_visual()
+
+
+## Translucent dome telegraphing the field (owner note: field was invisible).
+## Faint cyan when live, brighter while suppressing, red-dim on overheat, gone when destroyed.
+func _build_field_visual() -> void:
+	_field_mat = StandardMaterial3D.new()
+	_field_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_field_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_field_mat.cull_mode = BaseMaterial3D.CULL_DISABLED # visible from inside the dome too
+	_field_mat.albedo_color = Color(0.35, 0.95, 1.0, 0.06)
+	_field_mesh = MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = FIELD_RANGE_M
+	dome.height = FIELD_RANGE_M * 2.0
+	dome.radial_segments = 24
+	dome.rings = 12
+	dome.material = _field_mat
+	_field_mesh.mesh = dome
+	_field_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_emitter.add_child(_field_mesh)
+
+
+func _refresh_field_visual() -> void:
+	if _field_mesh == null:
+		return
+	var state: int = 3
+	if is_emitter_alive():
+		state = 2 if _overheat_t > 0.0 else (1 if _suppressing else 0)
+	if state == _field_state:
+		return
+	_field_state = state
+	match state:
+		0:
+			_field_mesh.visible = true
+			_field_mat.albedo_color = Color(0.35, 0.95, 1.0, 0.06)
+		1:
+			_field_mesh.visible = true
+			_field_mat.albedo_color = Color(0.35, 0.95, 1.0, 0.16)
+		2:
+			_field_mesh.visible = true
+			_field_mat.albedo_color = Color(1.0, 0.35, 0.25, 0.07)
+		_:
+			_field_mesh.visible = false
 
 
 func is_emitter_alive() -> bool:
@@ -66,11 +113,13 @@ func _update_attack(delta: float) -> void:
 func _update_field(delta: float) -> void:
 	if _state == State.DEAD or not is_emitter_alive():
 		_release_suppression()
+		_refresh_field_visual()
 		return
 	_overheat_t = maxf(_overheat_t - delta, 0.0)
 	_emitter.set_overheated(_overheat_t > 0.0)
 	if _target == null:
 		_release_suppression()
+		_refresh_field_visual()
 		return
 	var in_field: bool = _emitter.global_position.distance_to(_target.global_position) < FIELD_RANGE_M
 	if in_field and _overheat_t <= 0.0:
@@ -88,6 +137,7 @@ func _update_field(delta: float) -> void:
 		_exposure_t = maxf(_exposure_t - delta * 2.0, 0.0)
 		if _suppressing:
 			_release_suppression()
+	_refresh_field_visual()
 
 
 func _release_suppression() -> void:
