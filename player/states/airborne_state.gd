@@ -24,7 +24,7 @@ func physics_update(delta: float) -> int:
 		c.airborne_hold_time += delta
 	else:
 		c.airborne_hold_time = 0.0
-	if c.airborne_hold_time >= c.tuning.flight_takeoff_hold_time and c.velocity.y <= 3.0:
+	if c.airborne_hold_time >= c.tuning.flight_takeoff_hold_time and c.velocity.y <= 3.0 and not c.is_suppressed():
 		c.velocity.y = maxf(c.velocity.y, c.tuning.takeoff_pop_velocity)
 		return PlayerController.State.FLYING
 

@@ -43,6 +43,8 @@ var _was_on_floor: bool = true
 var _health: HealthComponent
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _spawn_captured: bool = false
+var _suppressed: bool = false # M7 dampener field (flight+abilities off; see set_suppression)
+var _suppression_strength: float = 1.0
 
 
 func _ready() -> void:
@@ -89,13 +91,50 @@ func get_current_health() -> float:
 	return _health.current_health if _health != null else 0.0
 
 
+## M7 dampener field control (DampenerUnit calls this; HUDs read is_suppressed()).
+func set_suppression(active: bool, strength: float = 1.0) -> void:
+	_suppressed = active
+	_suppression_strength = clampf(strength, 0.0, 1.0)
+
+
+func is_suppressed() -> bool:
+	return _suppressed
+
+
+func suppression_strength() -> float:
+	return _suppression_strength
+
+
+## Nearest of candidate points (pure, unit-tested). Returns `from` when candidates is empty.
+static func nearest_respawn_pos(from: Vector3, candidates: Array[Vector3]) -> Vector3:
+	if candidates.is_empty():
+		return from
+	var best: Vector3 = candidates[0]
+	var best_d: float = from.distance_squared_to(best)
+	for candidate: Vector3 in candidates:
+		var d: float = from.distance_squared_to(candidate)
+		if d < best_d:
+			best_d = d
+			best = candidate
+	return best
+
+
 func _on_player_died() -> void:
-	print("Player died (M3 stub) — respawning at spawn point")
-	global_position = _spawn_pos
+	# M7 GTA-style: nearest respawn marker wins over the scene spawn; heat resets (Specs §6/§9).
+	var points: Array[Vector3] = []
+	for found: Node in get_tree().get_nodes_in_group("respawn_points"):
+		var marker := found as Node3D
+		if marker != null:
+			points.append(marker.global_position)
+	var destination: Vector3 = nearest_respawn_pos(global_position, points) if not points.is_empty() else _spawn_pos
+	print("Player died — respawning at ", destination, " (heat reset)")
+	global_position = destination + Vector3.UP * 0.4
 	velocity = Vector3.ZERO
 	state = State.GROUNDED
 	parkour_mode = ParkourMode.NONE
+	_suppressed = false
 	_health.reset()
+	HeatService.reset()
 
 
 func _physics_process(delta: float) -> void:
@@ -129,6 +168,15 @@ func _physics_process(delta: float) -> void:
 			EventBus.player_state_changed.emit(self, prev_state, state)
 		else:
 			push_warning("PlayerController: reserved state %d has no M1 implementation; staying in %d" % [next, state])
+
+	# M7 dampener: suppression forcibly exits flight (falls to airborne, no pop).
+	if _suppressed and state == State.FLYING:
+		(_states[state] as PlayerState).exit()
+		state = State.AIRBORNE
+		airborne_hold_time = 0.0
+		(_states[state] as PlayerState).enter()
+		EventBus.player_state_changed.emit(self, State.FLYING, State.AIRBORNE)
+		velocity.y = minf(velocity.y, 0.0)
 
 	_update_facing(delta)
 	if intent.cam_mode_pressed:

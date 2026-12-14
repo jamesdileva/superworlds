@@ -32,6 +32,13 @@ static func build_chunk(kind: int, seed_value: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Chunk"
 
+	# M7 respawn point at the junction corner (persistent group survives packing).
+	var marker := Marker3D.new()
+	marker.name = "RespawnPoint"
+	marker.position = Vector3(40.0, 0.5, 40.0)
+	marker.add_to_group("respawn_points", true)
+	root.add_child(marker)
+
 	var ground_color := Color(0.34, 0.34, 0.36)
 	match kind:
 		KIND_RUINED:

@@ -51,6 +51,10 @@ func _ready() -> void:
 	add_child(_player)
 	_player.global_position = Vector3(50.0, 0.3, 80.0) # Ruined Core south edge, facing north
 	_player.ability_runner.cast_denied.connect(_on_cast_denied)
+	# M7: police escalation in the city (heat decays/despawns when you leave heat behind).
+	var director := PoliceDirector.new()
+	director.name = "PoliceDirector"
+	add_child(director)
 	_build_hud()
 
 
@@ -67,8 +71,9 @@ func _process(delta: float) -> void:
 	_hud_t = 0.15
 	var coord: Vector2i = ChunkStreamer.chunk_coord_of(_player.global_position, _streamer.city_def.chunk_size_m) if _streamer.city_def != null else Vector2i.ZERO
 	var status: String = "Interior: %s" % ("Club/Apartment/Lab" if _interior_instance != null else "city")
-	_hud.text = "Chunk (%d,%d) | Loaded %d | Speed cap %.0f m/s | %s" % [
-		coord.x, coord.y, _streamer.loaded_count(), _streamer.max_safe_speed(), status,
+	var heat_text: String = "Heat %.0f T%d%s" % [HeatService.value, HeatService.tier, " SUPPRESSED!" if _player.is_suppressed() else ""]
+	_hud.text = "Chunk (%d,%d) | Loaded %d | Speed cap %.0f m/s | %s | %s" % [
+		coord.x, coord.y, _streamer.loaded_count(), _streamer.max_safe_speed(), status, heat_text,
 	]
 
 
@@ -165,6 +170,7 @@ func _poll_interior_load() -> void:
 		_player.global_position = INTERIOR_ORIGIN + _pending_entry
 		_player.velocity = Vector3.ZERO
 		_player.mesh_pivot.rotation.y = 0.0
+		_player.set_meta("in_interior", true) # M7 hide state: indoors decays heat fast
 		_portal_cd = 1.0
 		print("City: entered interior at ", _player.global_position)
 	elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -180,6 +186,7 @@ func _exit_interior() -> void:
 	_player.global_position = _return_pos
 	_player.velocity = Vector3.ZERO
 	_player.mesh_pivot.rotation.y = _return_yaw
+	_player.set_meta("in_interior", false)
 	_portal_cd = 1.0
 	print("City: exited interior, back at ", _return_pos)
 
@@ -196,6 +203,8 @@ func _on_cast_denied(def: AbilityDef, reason: StringName) -> void:
 			text = display + ": not enough energy"
 		&"cooldown":
 			text = display + ": on cooldown"
+		&"suppressed":
+			text = display + ": SUPPRESSED — break the dampener field!"
 	if _deny_label != null:
 		_deny_label.text = text
 		_deny_label.visible = true

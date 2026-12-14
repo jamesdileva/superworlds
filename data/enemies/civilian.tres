@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://ai/enemy_def.gd" id="1_ed"]
+
+[resource]
+script = ExtResource("1_ed")
+id = &"civilian"
+display_name = "Civilian"
+max_health = 20.0
+move_speed = 2.8
+ranged = false
+preferred_range = 0.0
+attack_range = 0.0
+attack_damage = 0.0
+attack_cooldown = 999.0
+attack_aim_time = 0.0
+xp_reward = 0.0
+flee_health_frac = 1.0
+color = Color(0.78, 0.72, 0.6, 1)

@@ -271,4 +271,23 @@ Owner: punch worked (crack tint ✓, boxes scattered behind ✓) but slam/clap "
 
 Owner pick: "lets go your recommendation, I did like 1 grade as well — we could do grade interiors, ink city?" Locked as hybrid. Implementation: exteriors already INK (outlines + grade env); interiors verified outline-free except the exit-door host sneaking one in — fixed via `_door(..., outline_host=false)` for interior exit doors + full regen (scene-boot generator, owners set). Interior screenshot (club): GRADE read confirmed — muted grade, neon practical pop, no outlines, city streamed out (Loaded 0). Stress-scene labels updated (mode 2 = OWNER PICK). Guide Decision ticked with date. Suite **57/57**, import clean. Note: interiors currently lit by ambient/sky only (dim club mood is readable; practical interior lights join the later art pass, not M6 scope).
 
-**Next:** Sprint 08 = Roadmap **M7 Heat and Police** (heat 0–100 + tiers 1–3 patrol/squad/dampener, decay+hide, GTA respawn points, heat sandbox). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 08: M7 Heat and Police
+
+**Shipped**
+- `HeatService` autoload + `HeatTuning` (.tres drift-guarded): value 0–100, tiers 10/30/50/70/90, villain multiplier seam (1.0 now, 1.5× tuning ready for M10 flag), own + EventBus `heat_changed`.
+- `PoliceDirector` (city + sandbox): tier composition T1 2 cops / T2 +2 armed +2 barricades / T3 +1 dampener (despawn farthest on drop), spawn ring ground-raycast placement, witness LOS<35 m, decay grace 20 s→1/s near / 3/s far, hidden (indoors meta or grounded+still+unseen 2 s) grace 5 s ×2 rate, district-cell change −15 unseen (10 s cd). Pure static `decay_amount()` unit-tested.
+- Heat sources: building heavy-hit +2 / collapse +8 (EventBus), attack police +10 / kill +25, civilian +5 (2 s throttle) / +15 — all attributed via `EnemyActor.damaged_by(event)` source==player.
+- `EnemyFactory` shared builder (combat arena refactored onto it); defs unified under `data/enemies/` (probe caught sprint-04 thug/cop living in `ai/enemies/` — moved, references audited, arena reload verified clean).
+- Dampener: unit carries destroyable emitter (30 HP, cyan→red overheat→gray dead); field 9 m suppresses flight+casts, exposure cap 4 s×strength (strength −3%/level, floor 40%), 8 s overheat with steam; emitter kill = permanent field down + unit flees. Player: `is_suppressed()` gates flight-engage, forces FLYING→AIRBORNE, casts denied `suppressed` (HUD line in all 4 scenes).
+- Respawn: per-chunk markers (builder) + sandbox markers; death → nearest marker (pure static helper, tested), health/state reset, heat→0.
+- Sandbox: tower+cover+4 tracked civilians+director, HUD (heat/tier/decay-state/suppressed/counts), F9/F10/F6 debug.
+
+**Probe evidence (deleted after use):** SETTLE heat 0 → set 55 → tier 3 composition **Cops 2 Armed 2 Damp 1** → step to emitter: SUPPRESSED + punch cast=false → held: OVERHEATED released → emitter destroyed: field stays off at point-blank → lethal: RESPAWNED at nearest marker (0,0,12), HP 100, heat 0. Suites **66/66** (heat tiers/mult, decay grace/rates/hide, suppression strength/cap, tuning, nearest-respawn). Two compile bugs caught pre-probe by tests/import (1-arg tier call in service _ready; Node lacking get_world_3d in director — fixed via root viewport).
+
+**Decisions:** director is sole heat writer (debug keys excepted); building chip damage <20 free (heavy-hit threshold literal); dampener unit itself also melee-capable at point-blank (attack_range 2.2) so cornering it isn't free; civilians use EnemyActor+flee-forever def (no separate civilian AI fork).
+
+**project.godot changes:** `[autoload]` +HeatService. No input changes.
+
+**Known limitations:** no helicopters/barricade *AI* (props only), tier 4–5 unspawned (composition caps at T3 by design until post-slice), villain multiplier inert until M10 flag, crowd-lite pedestrians in city chunks are NOT the tracked civilians (visual only, no heat) — tracked civilians live in sandbox for now; city civilian actors join with M8 encounter pool.
+
+**Next:** owner sandbox gate (escalation/decay feel, dampener counterplay readability) → Sprint 09 = Roadmap **M8 World Director and Villain** (PlotDef 3-stage Conductor plot, encounter pool, Power Rank, Blight basics). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
