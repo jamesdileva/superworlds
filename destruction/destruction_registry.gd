@@ -9,6 +9,10 @@ const SAVE_VERSION: int = 1
 var _buildings: Array[DestructibleBuilding] = []
 
 
+func _ready() -> void:
+	add_to_group("destruction_registry") # SaveSystem finds the live registry this way
+
+
 func register(building: DestructibleBuilding) -> void:
 	if building != null and not _buildings.has(building):
 		_buildings.append(building)

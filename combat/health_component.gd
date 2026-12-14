@@ -46,6 +46,13 @@ func apply_damage(event: DamageEvent) -> float:
 	return dealt
 
 
+## Save/load restore: sets current health directly, keeping dead-flag coherent.
+func set_current_health(amount: float) -> void:
+	current_health = clampf(amount, 0.0, max_health)
+	_dead = current_health <= 0.0
+	health_changed.emit(current_health, max_health)
+
+
 func heal(amount: float) -> void:
 	if _dead or amount <= 0.0:
 		return

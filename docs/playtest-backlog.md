@@ -11,6 +11,13 @@ Running list kept by the agent so playtest notes never pause the sprints. Owner 
 - [ ] Fight-club encounter: south Club door → fighters inside club ring.
 - [ ] Dampener field dome visibility in live combat (M7 fix landed in Sprint 09 branch — check cyan dome reads at distance).
 
+## Sprint 11 (M10 Story Slice) — pending this sprint
+
+- [ ] Opening flow with no help: wake → move/fly zones → cop ambush → Market → Dell choice (keys 1/2) → Static (Tam dialogue, agents, Metronome, clue) — any confusing objective text?
+- [ ] Customization: mirror room keys + name entry; opening Tab panel. Does your look persist via F8/F9 and full save?
+- [ ] Save/quit/load: quit mid-Static, relaunch opening — flags/reputation/level/customization/tower damage restored? (Note: save is manual-file based for now — autosaves happen per mission step.)
+- [ ] Death in a mission: checkpoint respawn at step start (not scene spawn)?
+
 ## Sprint 10 (M9 Conductor Boss) — pending this sprint
 
 - [ ] Boss fairness: scrambles telegraphed + escapable? Backlash aura readable? Reversal (keep moving in aura) discoverable?

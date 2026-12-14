@@ -14,6 +14,23 @@ var scramble_mode: int = ScrambleMode.FULL
 var shake_scale: float = 1.0 # CameraRig trauma multiplier (accessibility)
 var hitstop_scale: float = 1.0 # ImpactService hitstop duration multiplier (accessibility)
 
+## Sprint 11 (M10): story flags + hero/villain reputation (-100..100; hero +, villain -).
+## Single source of truth for saveable story state (AGENTS.md §5.7); SaveSystem persists these.
+var story_flags: Dictionary = {}
+var reputation: float = 0.0
+
+
+func set_flag(flag: StringName, value: bool = true) -> void:
+	story_flags[String(flag)] = value
+
+
+func get_flag(flag: StringName) -> bool:
+	return bool(story_flags.get(String(flag), false))
+
+
+func add_reputation(delta: float) -> void:
+	reputation = clampf(reputation + delta, -100.0, 100.0)
+
 
 func register_player(player: Node3D) -> void:
 	if not players.has(player):

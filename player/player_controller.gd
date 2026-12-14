@@ -41,6 +41,7 @@ var _states: Dictionary = {}
 var _prev_vy: float = 0.0
 var _was_on_floor: bool = true
 var _health: HealthComponent
+var customization: Customization
 var _spawn_pos: Vector3 = Vector3.ZERO
 var _spawn_captured: bool = false
 var _suppressed: bool = false # M7 dampener field (flight+abilities off; see set_suppression)
@@ -68,6 +69,10 @@ func _ready() -> void:
 	var grabber := GrabController.new()
 	grabber.name = "GrabController"
 	add_child(grabber)
+	# M10 customization component (visual state lives here; SaveSystem persists its dict).
+	customization = Customization.new()
+	customization.name = "Customization"
+	add_child(customization)
 	(_states[state] as PlayerState).enter()
 
 
@@ -95,6 +100,16 @@ func get_current_health() -> float:
 
 func get_max_health() -> float:
 	return _health.max_health if _health != null else 100.0
+
+
+## SaveSystem restore entry (amount <= 0 revives at full via reset semantics in component).
+func restore_health(amount: float) -> void:
+	if _health == null:
+		return
+	if amount <= 0.0:
+		_health.reset()
+	else:
+		_health.set_current_health(amount)
 
 
 ## M7 dampener field control (DampenerUnit calls this; HUDs read is_suppressed()).
@@ -147,7 +162,10 @@ func _on_player_died() -> void:
 		var marker := found as Node3D
 		if marker != null:
 			points.append(marker.global_position)
+	# M10 mission checkpoint override (MissionRunner sets meta "respawn_override" per step).
 	var destination: Vector3 = nearest_respawn_pos(global_position, points) if not points.is_empty() else _spawn_pos
+	if has_meta("respawn_override"):
+		destination = get_meta("respawn_override") as Vector3
 	print("Player died — respawning at ", destination, " (heat reset)")
 	global_position = destination + Vector3.UP * 0.4
 	velocity = Vector3.ZERO
