@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BossTuning" format=3]
+
+[ext_resource type="Script" path="res://data/tuning/boss_tuning.gd" id="1_bt"]
+
+[resource]
+script = ExtResource("1_bt")
+max_health = 600.0
+phase2_at_frac = 0.66
+phase3_at_frac = 0.33
+hover_preferred_range = 11.0
+hover_speed = 5.0
+teleport_interval_sec = 14.0
+scramble_duration_base = 3.0
+scramble_p1_min_sec = 8.0
+scramble_p1_max_sec = 10.0
+scramble_p3_min_sec = 5.0
+scramble_p3_max_sec = 7.0
+telegraph_sec = 1.0
+minion_spawn_interval_sec = 25.0
+minion_cap = 4
+backlash_interval_sec = 18.0
+backlash_duration_sec = 4.0
+backlash_resist_factor = 0.3
+reflect_frac_of_player_max_hp = 0.05
+health_floor_frac = 0.1
+player_stagger_sec = 0.6
+reversal_move_sec = 3.0
+reversal_stagger_sec = 3.0
+vulnerable_damage_multiplier = 1.5
+pulse_interval_sec = 14.0
+pulse_radius = 9.0
+pulse_damage = 18.0
+super_spawn_interval_sec = 30.0
+relay_stagger_sec = 2.0

@@ -45,6 +45,8 @@ var _spawn_pos: Vector3 = Vector3.ZERO
 var _spawn_captured: bool = false
 var _suppressed: bool = false # M7 dampener field (flight+abilities off; see set_suppression)
 var _suppression_strength: float = 1.0
+var _stagger_t: float = 0.0 # M9 Backlash stagger (STUNNED state, brief input-free fall)
+var _pre_stagger_state: int = State.GROUNDED
 
 
 func _ready() -> void:
@@ -91,6 +93,10 @@ func get_current_health() -> float:
 	return _health.current_health if _health != null else 0.0
 
 
+func get_max_health() -> float:
+	return _health.max_health if _health != null else 100.0
+
+
 ## M7 dampener field control (DampenerUnit calls this; HUDs read is_suppressed()).
 func set_suppression(active: bool, strength: float = 1.0) -> void:
 	_suppressed = active
@@ -103,6 +109,21 @@ func is_suppressed() -> bool:
 
 func suppression_strength() -> float:
 	return _suppression_strength
+
+
+## M9 Backlash stagger: brief STUNNED fall (input ignored, momentum decays). Boss calls this.
+func add_stagger(duration_sec: float) -> void:
+	if duration_sec <= 0.0:
+		return
+	if _stagger_t <= 0.0:
+		_pre_stagger_state = state
+		EventBus.player_state_changed.emit(self, state, State.STUNNED)
+		state = State.STUNNED
+	_stagger_t = maxf(_stagger_t, duration_sec)
+
+
+func is_staggered() -> bool:
+	return _stagger_t > 0.0
 
 
 ## Nearest of candidate points (pure, unit-tested). Returns `from` when candidates is empty.
@@ -133,6 +154,7 @@ func _on_player_died() -> void:
 	state = State.GROUNDED
 	parkour_mode = ParkourMode.NONE
 	_suppressed = false
+	_stagger_t = 0.0
 	_health.reset()
 	HeatService.reset()
 
@@ -148,6 +170,29 @@ func _physics_process(delta: float) -> void:
 	var sdelta: float = delta * comp
 	intent.poll(sdelta)
 	_tick_timers(sdelta)
+
+	# M9 stagger branch: fall/decay only (no state machines, no facing updates) until it expires.
+	if _stagger_t > 0.0:
+		_stagger_t -= sdelta
+		_prev_vy = velocity.y
+		set_horizontal(horizontal_velocity().move_toward(Vector3.ZERO, 30.0 * sdelta))
+		if is_on_floor():
+			velocity.y = -1.0
+		else:
+			velocity.y = maxf(velocity.y - get_gravity_strength() * sdelta, -50.0)
+		var stagger_saved: Vector3 = velocity
+		velocity = stagger_saved * comp
+		move_and_slide()
+		velocity = stagger_saved
+		_check_landing()
+		if _stagger_t <= 0.0:
+			var restored: int = _pre_stagger_state if _pre_stagger_state != State.FLYING else State.AIRBORNE
+			EventBus.player_state_changed.emit(self, state, restored)
+			state = restored
+			if _states.has(state):
+				(_states[state] as PlayerState).enter()
+		return
+
 	_prev_vy = velocity.y
 
 	var prev_state: int = state

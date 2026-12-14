@@ -310,4 +310,27 @@ Owner pick: "lets go your recommendation, I did like 1 grade as well — we coul
 
 **Known limitations:** Strike "tower grounds" has no physical broadcast tower prop yet (M9 boss arena builds it); blight gameplay hazards (hostile crowds at ≥76) not wired — visual tiers + encounter weighting only; plot persists via its own JSON until M10 unified save.
 
-**Next:** owner free-roam gate (variety, blight readability, rank sting) → Sprint 10 = Roadmap **M9 The Conductor Boss** (scrambles+Backlash phases, relays/tower, accessibility modes, boss arena). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 10: M9 The Conductor Boss (+ playtest backlog started)
+
+Owner note: Sprint 09 not yet playtested — keep a running backlog instead of pausing. `docs/playtest-backlog.md` created (Sprint 09 items + Sprint 10 items + carried M5/M6/M7 checks); sprints continue, notes fold back here.
+
+**Shipped**
+- `ConductorBoss` (self-building hover actor, `BossTuning` data): standoff hover orbit + periodic teleports; phase thresholds 66%/33% with transition stagger + bursts.
+- P1 Static: telegraphed scrambles (1 s antenna/HUD warning, kinds cycle swap/invert/rotate, 8–10 s) + controlled-civilian minions (25 s, cap 4, XP on kill).
+- P2 Echo: Backlash aura cycles (18 s period, 4 s): hitting him reflects 5% player max HP (floor 10% — can never kill), staggers player 0.6 s (new STUNNED branch in controller), boss takes 30%; fast movement (>4 m/s) during aura charges Reversal (3 s of movement) → shell shatters, 3 s stagger, ×1.5 damage taken.
+- P3 Chorus: scrambles 5–7 s incl. lag, psychic pulse (1 s ground-ring telegraph; grounded-in-radius takes 18 + shove, airborne dodges), controlled-super reinforcement (30 s, one alive).
+- Relays: destroying an arena relay staggers boss 2 s + resets scramble timer (all phases).
+- Accessibility (`GameState`): scramble FULL/REDUCED (×0.5 duration, gentler rotate/lag params)/WARNING_ONLY (telegraph only, intent untouched) + `shake_scale`/`hitstop_scale` wired (rig/ImpactService multiply). Arena F4 cycles; M10 settings menu persists later.
+- Defeat: slow-mo beat, plot resolved via `WorldDirector.on_boss_defeated()` (stage spent, blight −20 everywhere).
+- Arena scene: broadcast tower prop, 3 relays, HUD (HP/phase/telegraph/scramble/Backlash+Reversal %/mode), R reload, F6 XP.
+- Tests: scramble duration per mode/rank (cap 4.0), reflect floor boundaries, boss tuning drift guard → **74/74**.
+
+**Probe evidence (deleted after use):** Rotate scramble applied (3.0 s) → expired clean; reflect at 15 HP → landed exactly 10 (floor) with boss resisted −3; continuous-sprint Reversal → vulnerable hit −15 (×1.5); phase 3 at frac 0.303; WARNING_ONLY: telegraph shown, intent stayed clean; lethal → defeated + WorldDirector hook fired. Probe sequencing caught its own flaw (hitting boss during stagger = ×1.5 lethal — correct game behavior, probe waits out stagger).
+
+**Decisions:** boss as standalone actor (not EnemyActor subclass — hover/teleport/phases don't fit its state machine; minions reuse EnemyActor); scramble application failures (cooldown/active) silently consume the cycle (boss retries next interval); pulse grounded-only damage (airborne = clean dodge, per spec counterplay); player stagger reuses reserved STUNNED enum with a decay branch (states untouched).
+
+**project.godot changes:** none.
+
+**Known limitations:** no Choir named lieutenants (M10), no boss voice/intro (M10), accessibility settings not persisted (M10 menu), boss hover ignores collision with tower/relays (floating body, visual only overlaps possible at standoff range).
+
+**Next:** owner playtest queue in `docs/playtest-backlog.md` (M8 free-roam + boss fairness) → Sprint 11 = Roadmap **M10 Story Slice** (customization room, opening mission "Wake Up" + Static, save/load + migration, settings incl. accessibility persistence, hero/villain reputation stub). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

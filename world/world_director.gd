@@ -252,6 +252,17 @@ func rank_down() -> void:
 		print("WorldDirector: villain Power Rank down -> ", rank)
 
 
+## Sprint 10 (M9): boss defeated — plot resolves as foiled, blight relieves everywhere.
+func on_boss_defeated() -> void:
+	if stage_index >= 0:
+		stage_index = -2
+		_clear_objective_actors()
+		plot_stage_changed.emit(stage_index)
+	for coord: Variant in _blight.keys().duplicate():
+		apply_blight(coord as Vector2i, -20.0)
+	print("WorldDirector: Conductor defeated — plot spent, blight receding")
+
+
 func _check_player_death_rank() -> void:
 	if _player == null:
 		return

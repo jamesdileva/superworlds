@@ -67,8 +67,9 @@ func _process(delta: float) -> void:
 
 
 ## Add impact trauma (0..1+): shake amplitude is trauma^2, decays ~1.8/s (M3 impact package).
+## Scaled by GameState.shake_scale (M9 accessibility).
 func add_shake(amount: float) -> void:
-	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+	_trauma = clampf(_trauma + amount * GameState.shake_scale, 0.0, 1.0)
 
 
 func _update_shake(delta: float) -> void:

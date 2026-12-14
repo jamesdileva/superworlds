@@ -6,6 +6,14 @@ extends Node
 
 var players: Array[Node3D] = []
 
+## Sprint 10 (M9 accessibility, Specs §8.6/Roadmap): scramble presentation modes.
+## FULL = effects as authored; REDUCED = half duration, gentler params; WARNING = telegraph only.
+enum ScrambleMode { FULL, REDUCED, WARNING_ONLY }
+
+var scramble_mode: int = ScrambleMode.FULL
+var shake_scale: float = 1.0 # CameraRig trauma multiplier (accessibility)
+var hitstop_scale: float = 1.0 # ImpactService hitstop duration multiplier (accessibility)
+
 
 func register_player(player: Node3D) -> void:
 	if not players.has(player):
