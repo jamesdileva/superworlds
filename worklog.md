@@ -290,4 +290,24 @@ Owner pick: "lets go your recommendation, I did like 1 grade as well — we coul
 
 **Known limitations:** no helicopters/barricade *AI* (props only), tier 4–5 unspawned (composition caps at T3 by design until post-slice), villain multiplier inert until M10 flag, crowd-lite pedestrians in city chunks are NOT the tracked civilians (visual only, no heat) — tracked civilians live in sandbox for now; city civilian actors join with M8 encounter pool.
 
-**Next:** owner sandbox gate (escalation/decay feel, dampener counterplay readability) → Sprint 09 = Roadmap **M8 World Director and Villain** (PlotDef 3-stage Conductor plot, encounter pool, Power Rank, Blight basics). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 09: M8 World Director and Villain (+ M7 field-visual fix)
+
+**M7 owner note fixed:** dampener field was invisible — now a translucent dome on the emitter (faint cyan live / brighter suppressing / red overheated / hidden destroyed; visible from inside via cull-disabled).
+
+**Shipped**
+- `PlotDef`/`PlotStageDef` + `conductor_plot.tres`: Recruit (defeat 3 controlled civilians, Market) → Build (destroy 2 relays, Rail) → Strike (survive 2 waves, Rail), 240/300/360 s.
+- `WorldDirector` autoload (inactive until configure): plot loop (ignored→blight+15/20, foiled→blight−10 + rank down), encounter evaluator (30 s tick, 60 s quiet, ≤1 active here vs spec ≤2, flee>80 m fails +2 blight), weighted table adjusted by district blight (×2 agents ≥50) and heat tier (×1.5 rival ≥T2), Power Rank 1–5 (death-edge poll during villain content, 10-min cooldown; down on foil/agent-clear), Blight per chunk coord (env grade tiers: sat .85→.4/fog 140→30 by tier, graffiti slabs ≥51, cleared <51), versioned JSON persistence (stage/rank/blight; restore respawns objective).
+- Encounters: Street Crime (thug+civilian victim; completes on hostile-clear), Villain Agent (2–5 controlled civilians scaling with rank), Rival Hero (fast ranged def), Fight Club (pending flag → spawn 3 fighters on club-interior entry via city portal hook).
+- `RelayObjective` (40 HP StaticBody, topples on death, destroyed signal) for Build stage.
+- City integration: configure + save-load on boot, HUD plot/rank/blight line, F4 advance / F5 foil / F8 save / F9 load debug, club hook. Director sim scene (20× clock, districts-scale ground, tower, F2/F3/F8/F9).
+- XP: director/police kills grant runner XP in city/sim now (was arena-only).
+
+**Probe evidence (sim, synthetic kills, deleted after use):** Recruit→foiled, Build relays=2→foiled, Strike waves 1/2→2/2→foiled→plot complete; forced street-crime cleared; snapshot restore OK (stage −2). **Bugs caught by probe:** (1) configure() during scene `_ready` propagation → add_child("busy") orphaned objective actors + transform errors — all director spawns now deferred via `call_deferred`; (2) street-crime never completed (civilian counted as remaining hostile) — completion now hostile-based.
+
+**Decisions:** one active encounter (spec allows 2; slice keeps readable), blight visuals = env grade + proc props (no per-chunk materials), rank-up only on death-edge during villain content (plot-success-by-timeout doesn't raise rank), director purely scene-configured autoload (arenas unaffected).
+
+**project.godot changes:** `[autoload]` +WorldDirector.
+
+**Known limitations:** Strike "tower grounds" has no physical broadcast tower prop yet (M9 boss arena builds it); blight gameplay hazards (hostile crowds at ≥76) not wired — visual tiers + encounter weighting only; plot persists via its own JSON until M10 unified save.
+
+**Next:** owner free-roam gate (variety, blight readability, rank sting) → Sprint 10 = Roadmap **M9 The Conductor Boss** (scrambles+Backlash phases, relays/tower, accessibility modes, boss arena). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

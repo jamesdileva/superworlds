@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://ai/enemy_def.gd" id="1_ed"]
+
+[resource]
+script = ExtResource("1_ed")
+id = &"rival_hero"
+display_name = "Rival Hero"
+max_health = 85.0
+move_speed = 5.6
+ranged = true
+preferred_range = 6.0
+attack_range = 16.0
+attack_damage = 9.0
+attack_cooldown = 1.1
+attack_aim_time = 0.4
+xp_reward = 110.0
+flee_health_frac = 0.0
+color = Color(0.9, 0.82, 0.55, 1)
