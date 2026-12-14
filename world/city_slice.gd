@@ -214,6 +214,16 @@ func _build_environment() -> void:
 	var sky := Sky.new()
 	sky.sky_material = ProceduralSkyMaterial.new()
 	env.sky = sky
+	# M6 GRADE baseline (tentative winner pending owner pick): muted gritty grade + aerial depth.
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.02
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 0.85
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.62, 0.66, 0.72)
+	env.fog_depth_begin = 140.0
+	env.fog_depth_end = 420.0
 	we.environment = env
 	add_child(we)
 
