@@ -53,6 +53,7 @@ func _ready() -> void:
 		marker.add_to_group("respawn_points", true)
 		add_child(marker)
 
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 
 

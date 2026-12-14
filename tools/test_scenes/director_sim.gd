@@ -38,6 +38,7 @@ func _ready() -> void:
 	add_child(police)
 
 	WorldDirector.configure(load("res://data/plots/conductor_plot.tres") as PlotDef, true, 20.0)
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 
 

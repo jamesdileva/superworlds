@@ -55,4 +55,5 @@ func _on_body_entered(body: Node3D) -> void:
 	print("LORE (rung %d): %s" % [rung, clue_text])
 	monitoring = false
 	_visual.visible = false
+	AudioService.play_at(&"pickup", global_position, -8.0) # M11 procedural cue
 	collected.emit(self)

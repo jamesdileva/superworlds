@@ -278,30 +278,5 @@ func _apply_crack_tint(region: int) -> void:
 
 
 func _burst_dust(pos: Vector3) -> void:
-	var p := GPUParticles3D.new()
-	p.amount = 10
-	p.lifetime = 0.6
-	p.one_shot = true
-	p.explosiveness = 0.85
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.4
-	pm.direction = Vector3.ZERO
-	pm.spread = 180.0
-	pm.initial_velocity_min = 1.5
-	pm.initial_velocity_max = 4.0
-	pm.gravity = Vector3(0.0, -2.0, 0.0)
-	p.process_material = pm
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.07
-	sphere.height = 0.14
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.62, 0.58, 0.5)
-	sphere.material = mat
-	p.draw_pass_1 = sphere
-	p.position = pos
-	get_tree().root.add_child(p)
-	p.emitting = true
-	var timer: SceneTreeTimer = get_tree().create_timer(1.0, true, false, true)
-	timer.timeout.connect(p.queue_free)
+	# Sprint 12: pooled emitters via ImpactService (no per-chunk allocation during collapses).
+	ImpactService.spawn_burst(pos, Color(0.62, 0.58, 0.5), 10)

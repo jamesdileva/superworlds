@@ -350,4 +350,20 @@ Owner note: Sprint 09 not yet playtested — keep a running backlog instead of p
 
 **project.godot changes:** `[autoload]` +SaveSystem; `[input]` +interact.
 
-**Next:** owner playtest queue in `docs/playtest-backlog.md` (now incl. Sprint 11 items) → Sprint 12 = Roadmap **M11 Polish and Demo** (performance pass vs budgets, bug triage, audio mix pass, tutorial hints, demo build). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 12: M11 Polish and Demo (vertical slice complete)
+
+**Shipped**
+- Perf: PoliceDirector witness LOS throttled to 5 Hz (cached seen/nearest); ImpactService burst pool (10 preallocated → 24 max, round-robin steal) + building dust routed through it (no per-hit/per-chunk allocation); PerfOverlay.attach_to() wired into city/opening/combat/boss/sandbox/range/sim/power scenes; city void-fall safety (last-grounded-spot restore under y<−20).
+- `AudioService` autoload: ALL audio synthesized to PCM at boot (thud/slam/laser/clap/swing/whoosh/pickup/denied/telegraph/levelup + 8 s Am–F–C–G pad loop), pooled positional players, wiring to impacts (tier pitch/volume), casts, denials, level-ups, slow-mo whoosh, clue pickups, boss telegraphs. Master-volume/fullscreen settings already round-trip via SaveSystem. Zero binary assets.
+- Demo export: `export_presets.cfg` (Windows Desktop → `builds/SuperWorlds.exe`, git-ignored) + README instructions. Attempted on this machine: preset parses, export fails only "No export template found" (templates not installed) — one-time editor install unblocks.
+- Tests: audio generation/loop/playback smoke (3) → **84/84**.
+
+**Soak evidence (headless, deleted after use):** 2900 physics frames (~48 s) in the live city — district teleports, slam/clap casts, heat spike 65 (director composition churn), tower collapsed via real casts to Rubble, heat decayed 65→18. **Zero script errors.** Callback-interval avg 16.7 ms is the fixed-timestep artifact (not a work measurement); max 20.9 ms spike in the collapse window. GPU frame/VRAM budget proof remains owner-overlay territory (backlog carried items).
+
+**Decisions:** procedural audio over asset pipeline for the slice (M12.1/later can swap streams 1:1 — names are the contract); burst pool cap-steal beats unbounded growth; demo binary deferred to template install rather than vendoring templates in-repo.
+
+**project.godot changes:** `[autoload]` +AudioService; `.gitignore` +`builds/`.
+
+**Known limitations:** no recorded music/SFX assets (all synth), no trailer capture (owner records from demo), tutorial hints reuse existing help labels (dedicated onboarding pass rides backlog notes), interior practical lights still ambient-only.
+
+**Next:** **Sprint 12.1 (owner-driven):** play `docs/playtest-backlog.md` (S9 free-roam, boss fairness, M10 no-help run, carried M5/M6/M7 checks) and drop notes — fixes/polish land in 12.1. Vertical slice (M0–M11) is code-complete. — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

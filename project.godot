@@ -25,6 +25,7 @@ ImpactService="*res://combat/impact_service.gd"
 HeatService="*res://ai/heat_service.gd"
 WorldDirector="*res://world/world_director.gd"
 SaveSystem="*res://core/save_system.gd"
+AudioService="*res://audio/audio_service.gd"
 
 [editor_plugins]
 

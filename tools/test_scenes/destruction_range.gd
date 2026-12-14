@@ -38,6 +38,7 @@ func _ready() -> void:
 	add_child(_player)
 	_player.global_position = Vector3(0.0, 0.3, 4.0)
 
+	PerfOverlay.attach_to(self) # Sprint 12: overlay everywhere (toggle in perf_overlay.gd)
 	_build_hud()
 	_player.ability_runner.cast_denied.connect(_on_cast_denied)
 
