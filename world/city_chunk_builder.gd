@@ -18,6 +18,10 @@ const INT_LAB: int = 2
 const DOOR_SCRIPT: GDScript = preload("res://world/interior_door.gd")
 const CROWD_SCRIPT: GDScript = preload("res://world/crowd_lite.gd")
 
+## M6 look direction (owner-pickable): inverted-hull outlines on architecture.
+## Flip to false + regenerate chunks if the owner picks TOON/RAW instead (sprint-07 doc).
+const USE_OUTLINES: bool = true
+
 const CHUNK: float = 100.0
 
 
@@ -91,7 +95,9 @@ static func _slots(rng: RandomNumberGenerator, fill_prob: float) -> Array[Vector
 
 
 static func _building(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot_deg: Vector3 = Vector3.ZERO) -> void:
-	_box(parent, size, pos + Vector3(0.0, size.y * 0.5, 0.0), _mat(color), rot_deg)
+	var body_node: Node3D = _box(parent, size, pos + Vector3(0.0, size.y * 0.5, 0.0), _mat(color), rot_deg)
+	if USE_OUTLINES:
+		_add_outline_child(body_node)
 	# Roof slab + rooftop unit for silhouette breakup
 	_box(parent, Vector3(size.x * 0.94, 0.25, size.z * 0.94), pos + Vector3(0.0, size.y + 0.12, 0.0), _mat(color.darkened(0.3)), rot_deg, false)
 
@@ -267,8 +273,38 @@ static func _build_lab_interior(root: Node3D) -> void:
 
 # --- Shared helpers ---
 
+static func _outline_material() -> Material:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.05, 0.04, 0.06)
+	mat.cull_mode = BaseMaterial3D.CULL_FRONT # inverted hull: only back faces peek past the silhouette
+	return mat
+
+
+static func _add_outline_child(body_node: Node3D) -> void:
+	var mesh_child: MeshInstance3D = null
+	for child: Node in body_node.get_children():
+		if child is MeshInstance3D:
+			mesh_child = child as MeshInstance3D
+			break
+	if mesh_child == null or mesh_child.mesh == null:
+		return
+	var outline := MeshInstance3D.new()
+	outline.name = "Outline"
+	outline.mesh = mesh_child.mesh
+	outline.material_override = _outline_material()
+	outline.scale = Vector3(1.04, 1.025, 1.04)
+	outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body_node.add_child(outline)
+
+
 static func _door(parent: Node3D, pos: Vector3, facing: Vector3, interior_path: String, entry_pos: Vector3, accent: Color) -> void:
 	var yaw: float = atan2(-facing.x, -facing.z)
+	# Host building fused behind the facade (M5 owner note: doors read detached). The facade
+	# slab sits flush on this block's front face, so the entrance reads as part of a building.
+	var host_body: Node3D = _box(parent, Vector3(5.5, 5.0, 4.0), pos - facing * 2.8 + Vector3(0.0, 2.5, 0.0), _mat(accent.darkened(0.45)), Vector3(0.0, rad_to_deg(yaw), 0.0))
+	if USE_OUTLINES:
+		_add_outline_child(host_body)
 	var facade_pos: Vector3 = pos - facing * 0.4
 	_box(parent, Vector3(3.4, 4.2, 0.8), facade_pos + Vector3(0.0, 2.1, 0.0), _mat(accent.darkened(0.25)), Vector3(0.0, rad_to_deg(yaw), 0.0))
 	_box(parent, Vector3(1.5, 2.7, 0.15), pos + Vector3(0.0, 1.35, 0.0) + facing * 0.1, _mat(Color(0.16, 0.14, 0.16)), Vector3(0.0, rad_to_deg(yaw), 0.0), false)
@@ -347,7 +383,7 @@ static func _box_mesh(size: Vector3, mat: Material) -> BoxMesh:
 	return bm
 
 
-static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true) -> void:
+static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true) -> Node3D:
 	var body := StaticBody3D.new() if collide else Node3D.new()
 	body.position = pos
 	body.rotation_degrees = rot_deg
@@ -361,6 +397,7 @@ static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot
 	mi.mesh = _box_mesh(size, mat)
 	body.add_child(mi)
 	parent.add_child(body)
+	return body
 
 
 static func _mat(color: Color) -> Material:

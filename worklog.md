@@ -251,4 +251,20 @@ Owner: punch worked (crack tint ✓, boxes scattered behind ✓) but slam/clap "
 
 **Known limitations:** blockout graybox only (M6 look); Borders: flying beyond slice edge unloads everything into void ground (fall to y−∞ soft-lock? ground slab only in chunks — player falls until… chunks reload when returning? If player falls below, streamer needed set follows falling pos x/z still in last chunk → ground chunk stays loaded under… actually falling THROUGH the slab impossible (collision) unless beyond edge: beyond-edge fall = void until steering back — acceptable M5, kill-plane/respawn handling folds into M7 respawn work); interiors: 3 built +1 alt-entry (5-door target in sprint doc = 4 doors delivered).
 
-**Next:** owner cruise check (hitches >33 ms at cruise? interior round-trip feel?) → Sprint 07 = Roadmap **M6 Look Development** (style guide, comic shader/outline, power VFX identity — agent-experiment milestone). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 07: M6 Look Development (owner direction pick pending)
+
+**M5 gate:** owner passed ("everything looks great") with one note — doors detached from buildings. Fixed here.
+
+**Shipped**
+- Door fix: `_door()` now fuses a host building block behind the facade (flush front face); screenshot-verified at Market apartment door (reads as entrance annex). Chunks regenerated (scene-boot generator + recursive owner fix carried over).
+- Look experiments in `look_stress_shot` (keys 0–3): RAW / GRADE (ACES, contrast 1.12, saturation 0.85, fog) / INK (grade + inverted-hull outlines) / TOON (`assets/shaders/comic.gdshader`: 2-band diffuse, halftone shadow dots, fresnel rim-to-dark). Shader iterated twice from screenshot evidence (typed-declaration syntax error → plain declarations; blown-out exposure 1.0→0.62→0.4 + shadow floor). Final mode-3 shot: hues retained, halftone speckle visible, flat comic read.
+- Tentative winner INK applied to city: `CityChunkBuilder.USE_OUTLINES=true` (inverted hulls on buildings/door hosts), city env grade+fog in `city_slice`. Flip = one const + regen.
+- Power VFX identity: rig-driven slow-mo grade (saturation 0.45/contrast 1.18 while `TimeService` slow-mo runs, restored after — all scenes, no per-scene wiring), flight speed-line particles past cruise ratio 0.65 (3P only).
+- `docs/style-guide.md`: palette anchors, per-system rules, effect color language, budget notes, decision checkbox for owner pick.
+- Tests: suite **57/57** unchanged (visual work; shader compile + all modes probe-verified error-free).
+
+**Critique:** mode 1 vs 2 difference is subtle at blockout scale (outlines thin on huge boxes — will read stronger on detailed meshes); mode 3 flatness is the boldest departure and the most expensive to art-direct consistently (every material becomes shader-driven). Recommendation stays INK: cheapest, keeps standard materials/lighting pipeline, silhouettes pop for flight readability. Owner pick locks the guide; losers remain in stress scene as regression reference.
+
+**project.godot changes:** none.
+
+**Next:** **OWNER PICK** (0/1/2/3 or hybrid) in `look_stress_shot` → lock guide/flag → Sprint 08 = Roadmap **M7 Heat and Police** (heat value/tiers 1–3, dampener unit, GTA respawn points). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
