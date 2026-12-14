@@ -15,3 +15,6 @@ signal impact_occurred(position: Vector3, force_magnitude: float)
 ## Sprint 05 (M4): emitted by DestructibleBuilding on any routed damage / full collapse. Heat (M7) listens.
 signal building_damaged(building: Node3D, amount: float)
 signal building_collapsed(building: Node3D)
+
+## Sprint 08 (M7): HeatService mirror for HUDs/director listeners.
+signal heat_changed(value: float, tier: int)

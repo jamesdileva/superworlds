@@ -22,6 +22,7 @@ GameState="*res://core/game_state.gd"
 EventBus="*res://core/event_bus.gd"
 TimeService="*res://core/time_service.gd"
 ImpactService="*res://combat/impact_service.gd"
+HeatService="*res://ai/heat_service.gd"
 
 [editor_plugins]
 

@@ -7,6 +7,8 @@ extends CharacterBody3D
 ## Cop attacks are telegraphed hitscan bursts; thugs rush melee and flee when hurt.
 
 signal died(enemy: EnemyActor)
+## Sprint 08 (M7): every applied hit (PoliceDirector attributes heat from event.source).
+signal damaged_by(event: DamageEvent)
 
 const TUNING: CombatTuning = preload("res://data/tuning/combat_tuning.tres")
 const AGGRO_RANGE: float = 14.0
@@ -98,6 +100,7 @@ func release_throw() -> void:
 
 
 func _on_damaged(event: DamageEvent) -> void:
+	damaged_by.emit(event) # before any early-out: heat attribution counts held hits too
 	if _state == State.HELD or _state == State.DEAD:
 		return # held enemies take damage but don't flail (grabber owns their transform)
 	velocity += event.force_vector

@@ -62,6 +62,8 @@ func _on_cast_denied(def: AbilityDef, reason: StringName) -> void:
 			text = display + ": not enough energy"
 		&"cooldown":
 			text = display + ": on cooldown"
+		&"suppressed":
+			text = display + ": SUPPRESSED — break the dampener field!"
 	if _deny_label != null:
 		_deny_label.text = text
 		_deny_label.visible = true

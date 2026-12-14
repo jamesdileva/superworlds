@@ -4,7 +4,6 @@ extends Node3D
 ## owner overlay check. Player death respawns at spawn (M3 stub — GTA points arrive M7).
 
 const PlayerScene: PackedScene = preload("res://player/player.tscn")
-const EnemyScript: GDScript = preload("res://ai/enemy_actor.gd")
 
 var _player: PlayerController
 var _hud: Label
@@ -68,6 +67,8 @@ func _on_cast_denied(def: AbilityDef, reason: StringName) -> void:
 			text = display + ": not enough energy"
 		&"cooldown":
 			text = display + ": on cooldown"
+		&"suppressed":
+			text = display + ": SUPPRESSED — break the dampener field!"
 	if _deny_label != null:
 		_deny_label.text = text
 		_deny_label.visible = true
@@ -148,41 +149,10 @@ func _build_range() -> void:
 
 
 func _make_enemy(pos: Vector3, def_id: String) -> EnemyActor:
-	var def := load("res://ai/enemies/" + def_id + ".tres") as EnemyDef
-	var body := CharacterBody3D.new()
-	body.set_script(EnemyScript)
-	body.collision_layer = 4
-	body.collision_mask = 5 # M4: collide world + actors/buildings (debris included)
-	var col := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.4
-	capsule.height = 1.7
-	col.shape = capsule
-	col.position = Vector3(0.0, 0.9, 0.0)
-	body.add_child(col)
-	var pivot := Node3D.new()
-	pivot.name = "MeshPivot"
-	body.add_child(pivot)
-	var mi := MeshInstance3D.new()
-	mi.name = "BodyMesh"
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.4
-	mesh.height = 1.7
-	mesh.material = _mat(def.color)
-	mi.mesh = mesh
-	mi.position = Vector3(0.0, 0.9, 0.0)
-	pivot.add_child(mi)
-	var head := MeshInstance3D.new()
-	var head_mesh := BoxMesh.new()
-	head_mesh.size = Vector3(0.5, 0.5, 0.5)
-	head_mesh.material = _mat(def.color.darkened(0.35))
-	head.mesh = head_mesh
-	head.position = Vector3(0.0, 1.85, 0.0)
-	pivot.add_child(head)
-	body.set("def", def)
-	body.position = pos
-	add_child(body)
-	var enemy := body as EnemyActor
+	# Sprint 08: shared EnemyFactory (same builder PoliceDirector uses).
+	var def: EnemyDef = EnemyFactory.load_def(StringName(def_id))
+	var enemy: EnemyActor = EnemyFactory.make_enemy(def, pos)
+	add_child(enemy)
 	enemy.died.connect(_on_enemy_died)
 	return enemy
 

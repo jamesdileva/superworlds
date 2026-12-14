@@ -96,6 +96,9 @@ func try_cast(def: AbilityDef) -> bool:
 	if def == null or hero_def == null:
 		cast_denied.emit(def, &"missing")
 		return false
+	if _owner_body != null and _owner_body.is_suppressed():
+		cast_denied.emit(def, &"suppressed") # M7 dampener field kills powers (flight engage too, in AirborneState)
+		return false
 	if level < def.unlock_level:
 		cast_denied.emit(def, &"locked")
 		return false
