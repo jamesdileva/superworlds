@@ -205,4 +205,23 @@ Owner reports: (1) laser throws `!is_inside_tree()` at `_spawn_beam` — beam pi
 (2) "Invisible enemies" in combat arena — diagnosed via two real screenshots (probe scenes, deleted after): living enemies render fine (swarm + sparks + HUD count agree). Culprits were edge cases: corpses rotated about the feet pivot sank half under the floor (fixed: lift pivot +0.4 while falling, reset on respawn; same fix in TrainingDummy), and fled thugs stranded at arena edges alive-but-unfindable (fixed: Idle leash — actors >12 m from home walk back). Probe-launched corpse (intentional 30 m/s test force) confirmed death/respawn flow; not a game bug.
 Bonus fix from laser probe: casting slow-mo during a hitstop silently ate its cooldown (TimeService rejected internally). Now slow-mo requests during hitstop QUEUE and start on expiry (`_has_pending_slowmo`, cleared by stop). New unit test; suite needed hitstop-pump isolation helpers (combat-suite impacts leak 33 ms hitstops across suites) — **38/38 green**.
 
-**Next:** Sprint 05 = Roadmap **M4 Destruction Proof [GATE]** — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 05: M4 Destruction Proof [GATE — owner fps/feel pending]
+
+**Shipped**
+- `BuildingDef` + `test_tower.tres` (12×8×12 m, 5×4×2=40 chunks, floors=regions, seed 20261213). `DestructibleBuilding` grid-fractures it in `_ready`: frozen `BuildingChunk` RigidBodies (layer 4, mask 5, per-chunk mass/tint, alpha-capable materials for pool fades).
+- Damage routing chunk→building: region HP−amount, `building_damaged` + `impact_occurred` emits, crack tint per region, tiered detach (light 0 / heavy ≤2 @3.2 m / massive ≤5 @5 m, CombatTuning thresholds), region-zero collapses the floor and unsupported floors above chain-collapse. States Intact→Cracked→Breached→Collapsing→Rubble (+`building_collapsed` once). Detach impulse = event dir × magnitude×0.7 + seeded spread; dust bursts per chunk.
+- `DebrisPool`: cap from `DestructionTuning` (200 hard, 6 s ghost fade); register converts oldest overflow synchronously (freeze + collision-off + fade + free). `active_count()` for HUD/tests.
+- `DestructionRegistry`: snapshot {state, detached keys, region_hp[]} by building ID, versioned JSON save/load (v1; mismatch rejected — migration seam documented for M10).
+- Plumbing: `DamageEvent.hit_position/has_hit_position` (back-compat trailing params), runner stamps sphere centers (laser hits exact), player + enemy masks include layer 4 (buildings/actors solid; debris can land on you).
+- Range scene: tower + HUD (state, detached/total, active/cap, per-floor HP), F8/F9 save/load, F6 debug XP reminder in help.
+- Tests: building states (4), pool cap (2), registry dict+JSON+version (3), tuning (2) → **49/49**.
+
+**Probe evidence (windowed synthetic drive + screenshot, deleted after use):** SETTLE Intact 0/40 → light CRACKED 0/40 → heavy BREACHED 2/40 (pool_active=2) → massive region kill → **Rubble 40/40, pool_active=40**, snapshot→fresh building restores Rubble/40 identical. Screenshot at collapse+0.5 s shows just-detached silhouette (chunks separate over following seconds in play) and ground floor crack-darkened. Zero script errors.
+
+**Decisions:** frozen-rigidbody chunks (one node type attached/detached, no reparenting); grid fracture now, mesh-fracture pipeline seam kept in BuildingDef; cascade HP zeroed on collapse (HUD honesty fix from screenshot); laser=pure chip vs buildings by tier math (force 6 = light) — smashers breach, thematic; no Decals/audio until M6.
+
+**Critique:** feel/perf UNKNOWN until owner gate — specifically: does a full 40-chunk collapse hold <16.6 ms and recover <2 s on the target machine (overlay top-left in range)? Does repeated slam/clap spam (stress) settle into ghost-rubble gracefully at cap? If perf fails, Roadmap-prescribed levers in order: fewer chunks (def grid), cap↓ (tuning .tres), particle fakery↑, fewer destructible buildings.
+
+**project.godot changes:** none (no new autoloads/input; signals in code only). Collision-mask changes are scene/code-side (player.tscn mask 1→5, combat-arena enemy builder mask 1→5).
+
+**Next:** **OWNER GATE** on destruction feel/fps → then Sprint 06 = Roadmap **M5 City Slice and Streaming**. — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

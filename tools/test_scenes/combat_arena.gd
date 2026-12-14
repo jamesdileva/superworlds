@@ -152,7 +152,7 @@ func _make_enemy(pos: Vector3, def_id: String) -> EnemyActor:
 	var body := CharacterBody3D.new()
 	body.set_script(EnemyScript)
 	body.collision_layer = 4
-	body.collision_mask = 1
+	body.collision_mask = 5 # M4: collide world + actors/buildings (debris included)
 	var col := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4

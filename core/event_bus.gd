@@ -11,3 +11,7 @@ signal player_hard_landed(player: Node3D, impact_speed: float)
 
 ## Emitted by HealthComponent on applied damage. ImpactService tiers hitstop/shake/sparks from magnitude.
 signal impact_occurred(position: Vector3, force_magnitude: float)
+
+## Sprint 05 (M4): emitted by DestructibleBuilding on any routed damage / full collapse. Heat (M7) listens.
+signal building_damaged(building: Node3D, amount: float)
+signal building_collapsed(building: Node3D)
