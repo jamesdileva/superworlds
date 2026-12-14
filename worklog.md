@@ -267,4 +267,8 @@ Owner: punch worked (crack tint ✓, boxes scattered behind ✓) but slam/clap "
 
 **project.godot changes:** none.
 
-**Next:** **OWNER PICK** (0/1/2/3 or hybrid) in `look_stress_shot` → lock guide/flag → Sprint 08 = Roadmap **M7 Heat and Police** (heat value/tiers 1–3, dampener unit, GTA respawn points). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — M6 direction LOCKED: INK city / GRADE interiors (`m6-direction-lock`)
+
+Owner pick: "lets go your recommendation, I did like 1 grade as well — we could do grade interiors, ink city?" Locked as hybrid. Implementation: exteriors already INK (outlines + grade env); interiors verified outline-free except the exit-door host sneaking one in — fixed via `_door(..., outline_host=false)` for interior exit doors + full regen (scene-boot generator, owners set). Interior screenshot (club): GRADE read confirmed — muted grade, neon practical pop, no outlines, city streamed out (Loaded 0). Stress-scene labels updated (mode 2 = OWNER PICK). Guide Decision ticked with date. Suite **57/57**, import clean. Note: interiors currently lit by ambient/sky only (dim club mood is readable; practical interior lights join the later art pass, not M6 scope).
+
+**Next:** Sprint 08 = Roadmap **M7 Heat and Police** (heat 0–100 + tiers 1–3 patrol/squad/dampener, decay+hide, GTA respawn points, heat sandbox). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

@@ -18,8 +18,9 @@ const INT_LAB: int = 2
 const DOOR_SCRIPT: GDScript = preload("res://world/interior_door.gd")
 const CROWD_SCRIPT: GDScript = preload("res://world/crowd_lite.gd")
 
-## M6 look direction (owner-pickable): inverted-hull outlines on architecture.
-## Flip to false + regenerate chunks if the owner picks TOON/RAW instead (sprint-07 doc).
+## M6 look direction LOCKED by owner (2026-12-13): INK exteriors / GRADE interiors.
+## Inverted-hull outlines apply to city exteriors only; interiors stay outline-free
+## (grade via the shared WorldEnvironment). See docs/style-guide.md Decision.
 const USE_OUTLINES: bool = true
 
 const CHUNK: float = 100.0
@@ -78,7 +79,8 @@ static func build_interior(kind: int) -> Node3D:
 		INT_LAB:
 			_build_lab_interior(root)
 	# Exit door just inside the entry gap (entry doors spawn near here).
-	_door(root, Vector3(0.0, 0.0, 7.4), Vector3(0.0, 0.0, -1.0), "", Vector3.ZERO, Color(0.2, 0.35, 0.4))
+	# GRADE-interior rule: no outline on the interior door host (exteriors only).
+	_door(root, Vector3(0.0, 0.0, 7.4), Vector3(0.0, 0.0, -1.0), "", Vector3.ZERO, Color(0.2, 0.35, 0.4), false)
 	return root
 
 
@@ -298,12 +300,13 @@ static func _add_outline_child(body_node: Node3D) -> void:
 	body_node.add_child(outline)
 
 
-static func _door(parent: Node3D, pos: Vector3, facing: Vector3, interior_path: String, entry_pos: Vector3, accent: Color) -> void:
+static func _door(parent: Node3D, pos: Vector3, facing: Vector3, interior_path: String, entry_pos: Vector3, accent: Color, outline_host: bool = true) -> void:
 	var yaw: float = atan2(-facing.x, -facing.z)
 	# Host building fused behind the facade (M5 owner note: doors read detached). The facade
 	# slab sits flush on this block's front face, so the entrance reads as part of a building.
+	# outline_host=false for interior exit doors (GRADE-interior rule, owner pick 2026-12-13).
 	var host_body: Node3D = _box(parent, Vector3(5.5, 5.0, 4.0), pos - facing * 2.8 + Vector3(0.0, 2.5, 0.0), _mat(accent.darkened(0.45)), Vector3(0.0, rad_to_deg(yaw), 0.0))
-	if USE_OUTLINES:
+	if USE_OUTLINES and outline_host:
 		_add_outline_child(host_body)
 	var facade_pos: Vector3 = pos - facing * 0.4
 	_box(parent, Vector3(3.4, 4.2, 0.8), facade_pos + Vector3(0.0, 2.1, 0.0), _mat(accent.darkened(0.25)), Vector3(0.0, rad_to_deg(yaw), 0.0))

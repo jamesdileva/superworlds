@@ -39,5 +39,5 @@ Outlines double-draw architecture meshes only — blockout boxes make this trivi
 
 ## Decision
 
-- [ ] Owner pick: 0 / 1 / 2 / 3 (expected: 2 INK, possibly + TOON shader selectively for interiors/UI moments later)
-- On pick: flip `CityChunkBuilder.USE_OUTLINES` if needed, regenerate chunks, delete losing experiment paths from the stress scene (keep the scene as the regression shot), tick this box with the date.
+- [x] **Owner pick 2026-12-13: INK exteriors / GRADE interiors (hybrid).** City exteriors = Grade + inverted-hull outlines (`CityChunkBuilder.USE_OUTLINES=true`); interiors = Grade only (no outline children — builder `_door(..., outline_host=false)` for exit doors, interior props never outlined). TOON shader remains in the stress scene as a future selective option (UI moments/interior accents if wanted later).
+- Stress scene keeps all modes as the regression shot; mode 2 label now reads "INK (city) — OWNER PICK".
