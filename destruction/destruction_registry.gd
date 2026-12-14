@@ -14,6 +14,23 @@ func register(building: DestructibleBuilding) -> void:
 		_buildings.append(building)
 
 
+## Sprint 06 (M5): chunk unload frees building nodes; drop the stale ref (snapshot_all guards too).
+func unregister(building: DestructibleBuilding) -> void:
+	_buildings.erase(building)
+
+
+## Sprint 06 (M5): per-building hooks for chunk unload/reload persistence.
+func snapshot_building(building: DestructibleBuilding) -> Dictionary:
+	if building == null:
+		return {}
+	return building.snapshot()
+
+
+func restore_building(building: DestructibleBuilding, data: Dictionary) -> void:
+	if building != null and not data.is_empty():
+		building.apply_snapshot(data)
+
+
 func snapshot_all() -> Dictionary:
 	var buildings_data: Dictionary = {}
 	for building: DestructibleBuilding in _buildings:
