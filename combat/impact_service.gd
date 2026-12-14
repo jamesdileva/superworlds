@@ -21,7 +21,7 @@ func _on_impact(position: Vector3, force_magnitude: float) -> void:
 		tier = 2
 	elif force_magnitude >= tuning.force_heavy_threshold:
 		tier = 1
-	var hitstop_sec: float = [tuning.hitstop_light_sec, tuning.hitstop_heavy_sec, tuning.hitstop_massive_sec][tier]
+	var hitstop_sec: float = [tuning.hitstop_light_sec, tuning.hitstop_heavy_sec, tuning.hitstop_massive_sec][tier] * GameState.hitstop_scale
 	TimeService.request_hitstop(hitstop_sec)
 	var shake_amount: float = [tuning.shake_light, tuning.shake_heavy, tuning.shake_massive][tier]
 	var player := GameState.get_first_player() as PlayerController
