@@ -10,6 +10,8 @@ var _player: PlayerController
 var _pool: DebrisPool
 var _registry: DestructionRegistry
 var _hud: Label
+var _deny_label: Label
+var _deny_t: float = 0.0
 var _hud_t: float = 0.0
 
 
@@ -37,9 +39,14 @@ func _ready() -> void:
 	_player.global_position = Vector3(0.0, 0.3, 4.0)
 
 	_build_hud()
+	_player.ability_runner.cast_denied.connect(_on_cast_denied)
 
 
 func _process(delta: float) -> void:
+	if _deny_t > 0.0:
+		_deny_t -= delta
+		if _deny_label != null:
+			_deny_label.visible = _deny_t > 0.0
 	_hud_t -= delta
 	if _hud_t > 0.0 or _hud == null:
 		return
@@ -53,11 +60,30 @@ func _process(delta: float) -> void:
 	]
 
 
+func _on_cast_denied(def: AbilityDef, reason: StringName) -> void:
+	var display: String = def.display_name if def != null else "Ability"
+	var text: String = display + " unavailable"
+	match reason:
+		&"locked":
+			text = "%s locked (needs Lv%d) — F6 = +1000 XP debug" % [display, def.unlock_level]
+		&"energy":
+			text = display + ": not enough energy"
+		&"cooldown":
+			text = display + ": on cooldown"
+	if _deny_label != null:
+		_deny_label.text = text
+		_deny_label.visible = true
+	_deny_t = 2.5
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.physical_keycode == KEY_F8:
+	if key.physical_keycode == KEY_F6: # owner-note fix: help promised F6 in this scene but it was never wired
+		_player.ability_runner.gain_xp(1000.0)
+		print("Range debug: +1000 XP -> level ", _player.ability_runner.level)
+	elif key.physical_keycode == KEY_F8:
 		var ok: bool = _registry.save_to_file("user://destruction_save.json")
 		print("Destruction save -> ", "OK" if ok else "FAILED")
 	elif key.physical_keycode == KEY_F9:
@@ -73,8 +99,14 @@ func _build_hud() -> void:
 	layer.add_child(_hud)
 	var help := Label.new()
 	help.position = Vector2(8.0, 38.0)
-	help.text = "Smash the tower: J punch (cracks) | K slam, U clap (breach/collapse) | L laser (chips) | I slow-mo | N/Back grab\nF8 save destruction | F9 load destruction | F6 +1000 XP debug | F7 is NOT bound here (combat arena only)"
+	help.text = "Smash the tower: J punch (cracks) | K slam, U clap (breach/collapse) | L laser (chips) | I slow-mo | N/Back grab\nF8 save destruction | F9 load destruction | F6 +1000 XP debug (slam/clap need levels — watch for red lock warnings)"
 	layer.add_child(help)
+	_deny_label = Label.new()
+	_deny_label.position = Vector2(8.0, 84.0)
+	_deny_label.modulate = Color(1.0, 0.45, 0.4)
+	_deny_label.visible = false
+	_deny_label.add_theme_font_size_override("font_size", 20)
+	layer.add_child(_deny_label)
 
 
 func _build_environment() -> void:
