@@ -45,6 +45,7 @@ var clap_pressed: bool = false
 var slowmo_pressed: bool = false
 var wheel_held: bool = false
 var grab_pressed: bool = false # Sprint 04 (M3)
+var interact_pressed: bool = false # Sprint 11 (M10 dialogue/pickups)
 
 var _mouse_px: Vector2 = Vector2.ZERO
 var _time: float = 0.0
@@ -75,6 +76,7 @@ func poll(delta: float) -> void:
 		Input.is_action_just_pressed("ability_slowmo"),
 		Input.is_action_pressed("power_wheel"),
 		Input.is_action_just_pressed("grab"),
+		Input.is_action_just_pressed("interact"),
 		delta
 	)
 	cam_mode_pressed = Input.is_action_just_pressed("cam_first_person")
@@ -82,13 +84,13 @@ func poll(delta: float) -> void:
 
 ## Push one synthetic or real input frame through the scramble pipeline and set outputs.
 ## Advances the lag clock by `delta`. Lagged frames keep previous outputs until a sample releases.
-func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, slide_held_in: bool, sprint_in: bool, jump_held_in: bool, punch_in: bool, slam_in: bool, laser_in: bool, clap_in: bool, slowmo_in: bool, wheel_held_in: bool, grab_in: bool, delta: float) -> void:
+func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, slide_held_in: bool, sprint_in: bool, jump_held_in: bool, punch_in: bool, slam_in: bool, laser_in: bool, clap_in: bool, slowmo_in: bool, wheel_held_in: bool, grab_in: bool, interact_in: bool, delta: float) -> void:
 	_time += delta
 	var sample: Dictionary = {
 		"move": move_in, "jump": jump_pulse_in, "slide": slide_pulse_in, "slide_held": slide_held_in,
 		"sprint": sprint_in, "jump_held": jump_held_in,
 		"punch": punch_in, "slam": slam_in, "laser": laser_in, "clap": clap_in, "slowmo": slowmo_in,
-		"wheel": wheel_held_in, "grab": grab_in, "t": _time,
+		"wheel": wheel_held_in, "grab": grab_in, "interact": interact_in, "t": _time,
 	}
 	if _active_kind == ScrambleKind.LAG:
 		_lag_queue.append(sample)
@@ -118,6 +120,7 @@ func feed_frame(move_in: Vector2, jump_pulse_in: bool, slide_pulse_in: bool, sli
 	slowmo_pressed = bool(sample["slowmo"])
 	wheel_held = bool(sample["wheel"])
 	grab_pressed = bool(sample["grab"])
+	interact_pressed = bool(sample["interact"])
 
 
 ## Advance scramble cooldowns and active-effect expiry.

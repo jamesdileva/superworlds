@@ -333,4 +333,21 @@ Owner note: Sprint 09 not yet playtested — keep a running backlog instead of p
 
 **Known limitations:** no Choir named lieutenants (M10), no boss voice/intro (M10), accessibility settings not persisted (M10 menu), boss hover ignores collision with tower/relays (floating body, visual only overlaps possible at standoff range).
 
-**Next:** owner playtest queue in `docs/playtest-backlog.md` (M8 free-roam + boss fairness) → Sprint 11 = Roadmap **M10 Story Slice** (customization room, opening mission "Wake Up" + Static, save/load + migration, settings incl. accessibility persistence, hero/villain reputation stub). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.
+## 2026-12-13 — Sprint 11: M10 Story Slice
+
+**Shipped**
+- `SaveSystem` autoload: versioned JSON (player/story/world_director/destruction/heat-recorded), atomic tmp+rename writes, `migrate()` seam (v1 identity, unknown versions rejected), settings file (scramble mode/shake+hitstop scales/volume/fullscreen, applied at boot, headless-guarded window calls). Death/load resets heat per spec. Registry joins the `destruction_registry` group for collection.
+- `Customization` component (controller-created): name/pronouns/3 bodies/4 faces/4 hair styles+colors/4 costume schemes/cape/mask, clamped cycles, dict + standalone JSON round-trips, visual application (pivot scale, head/hair variants, cape, mask, costume materials). Mirror room scene (broken mirror, name LineEdit, F8/F9 appearance save/load) + opening Tab panel sharing the same gated input.
+- Story core: GameState flags + reputation (−100..100); `MissionDef`/`MissionStepDef` data; `MissionRunner` (zones/dialogue/choice/enemy spawns/NPC/clue kinds, checkpoint meta consumed by controller death before marker fallback, flashback label, per-step autosave); `NPCActor` (nameplate), `LoreClue` (rung-tagged pickup).
+- Opening diorama (`opening_mission`): Wake Up (move zone → fly ring + flashback → cop ambush → Market → Dell choice ±15 rep) chained into Static (Tam dialogue → 3 controlled civilians → Metronome lieutenant → evidence-photo clue + black-van flashback). Towervista + pool/registry included; F6 XP.
+- Intent `interact` (E/Dpad-Left) through the pipeline.
+
+**Probe evidence (deleted after use):** customization save→mutate→load restored name/costume in-scene; Wake Up zones advanced (fly flashback fired), cops cleared, choice set rep −15 + flag; Static: Tam talk completed, agents + Metronome defeated, clue collected (flag + autosave file exists). Suites **81/81** (save round-trip/version-reject/settings/reputation clamps, customization cycles/clamps/file).
+
+**Bugs caught pre-ship:** `set_name` collides with `Node.set_name` (renamed `set_character_name` — same class as the Sprint 02 gravity clash); SaveSystem autoload line initially missing from project.godot (test discovery caught it); room `_box` arity (collide param) caught by scene load check; zone `global_position` pre-tree ordering in runner (fixed, probe clean after).
+
+**Decisions:** single save slot file (slots UI = polish), settings applied at boot (no pause menu yet — M11), boss death-respawn stays R-reload full refight (phase checkpoints fold into M11 polish), villain heat multiplier stays 1.0 until the fork flag exists (reputation stub records the choice).
+
+**project.godot changes:** `[autoload]` +SaveSystem; `[input]` +interact.
+
+**Next:** owner playtest queue in `docs/playtest-backlog.md` (now incl. Sprint 11 items) → Sprint 12 = Roadmap **M11 Polish and Demo** (performance pass vs budgets, bug triage, audio mix pass, tutorial hints, demo build). — one pre-fractured building (30–60 chunks), damage regions + state machine, debris pool + hard cap (200), dust/decals (cheap), persistence by building ID, destruction range. Gate: full collapse within frame budget + cap holds under stress.

@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://story/mission_def.gd" id="1_md"]
+[ext_resource type="Script" path="res://story/mission_step_def.gd" id="2_ms"]
+
+[sub_resource type="Resource" id="Step_move"]
+script = ExtResource("2_ms")
+text = "Wake up. Get moving — WASD / left stick. Vault the rubble."
+objective_kind = 0
+zone_position = Vector3(0, 0.5, 2)
+zone_radius = 3.0
+complete_flag = &"woke_up"
+
+[sub_resource type="Resource" id="Step_fly"]
+script = ExtResource("2_ms")
+text = "Hold Space (A) in the air to FLY. Reach the high ring."
+objective_kind = 0
+zone_position = Vector3(0, 9, -14)
+zone_radius = 6.0
+complete_flag = &"flew"
+flashback_text = "A voice says your name. A face you can't hold onto."
+
+[sub_resource type="Resource" id="Step_cops"]
+script = ExtResource("2_ms")
+text = "Cops! On you already. Break contact — or break them."
+objective_kind = 1
+zone_position = Vector3(0, 0, -6)
+enemy_def_id = &"cop"
+enemy_count = 2
+complete_flag = &"survived_ambush"
+
+[sub_resource type="Resource" id="Step_market"]
+script = ExtResource("2_ms")
+text = "Reach the Market Strip. Dell's clinic. People."
+objective_kind = 0
+zone_position = Vector3(0, 0, -80)
+zone_radius = 6.0
+complete_flag = &"reached_market"
+flashback_text = "Day Zero. Dust. A crater where the Ironworks stood."
+
+[sub_resource type="Resource" id="Step_choice"]
+script = ExtResource("2_ms")
+text = "Dell is waiting by the clinic door."
+objective_kind = 4
+zone_position = Vector3(2, 0, -80)
+dialogue = ["Dell: You're... you're the crater. The dust. People are scared of you.", "Dell: Help me keep this clinic running — or walk past, shadow. Your call."]
+choice_options = ["Help carry supplies", "Walk past. Not my problem."]
+choice_reputation = [15.0, -15.0]
+complete_flag = &"chose_wake_path"
+
+[resource]
+script = ExtResource("1_md")
+id = &"wake_up"
+display_name = "Wake Up"
+steps = [SubResource("Step_move"), SubResource("Step_fly"), SubResource("Step_cops"), SubResource("Step_market"), SubResource("Step_choice")]

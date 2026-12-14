@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://story/mission_def.gd" id="1_md"]
+[ext_resource type="Script" path="res://story/mission_step_def.gd" id="2_ms"]
+
+[sub_resource type="Resource" id="Step_tam"]
+script = ExtResource("2_ms")
+text = "Find Tam Voss at the pirate radio shack."
+objective_kind = 2
+zone_position = Vector3(2, 0, -86)
+npc_id = &"tam"
+npc_name = "Tam Voss"
+dialogue = ["Tam: Signal's jammed solid. That voice isn't radio, it's teeth.", "Tam: Controlled folks up the Strip, purple-eyed, peaceful until they aren't. Deal with 'em?"]
+complete_flag = &"met_tam"
+
+[sub_resource type="Resource" id="Step_agents"]
+script = ExtResource("2_ms")
+text = "Free the controlled civilians in the Market."
+objective_kind = 1
+zone_position = Vector3(0, 0, -72)
+enemy_def_id = &"controlled_civilian"
+enemy_count = 3
+complete_flag = &"cleared_agents"
+reputation_delta = 5.0
+
+[sub_resource type="Resource" id="Step_metronome"]
+script = ExtResource("2_ms")
+text = "Something rhythmic is keeping time behind the jam — Metronome. Drop it."
+objective_kind = 1
+zone_position = Vector3(-8, 0, -84)
+enemy_def_id = &"metronome"
+enemy_count = 1
+complete_flag = &"dropped_metronome"
+
+[sub_resource type="Resource" id="Step_clue"]
+script = ExtResource("2_ms")
+text = "Metronome dropped something. Evidence bag, alley side."
+objective_kind = 3
+zone_position = Vector3(6, 0, -84)
+clue_id = &"evidence_photo"
+complete_flag = &"evidence_found"
+flashback_text = "Footage. You. The crater. Someone filmed Day Zero — and the cops kept it.\nUnmarked vans. No badges. They take the Conductor away."
+
+[resource]
+script = ExtResource("1_md")
+id = &"static"
+display_name = "Static"
+steps = [SubResource("Step_tam"), SubResource("Step_agents"), SubResource("Step_metronome"), SubResource("Step_clue")]
