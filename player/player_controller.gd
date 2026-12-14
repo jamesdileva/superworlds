@@ -333,6 +333,18 @@ func set_first_person_visual(on: bool) -> void:
 	mesh_pivot.visible = not on
 
 
+## M5: streaming speed cap from the scene ChunkStreamer (INF-ish when no streamer exists).
+var _streamer_cache: Node = null
+
+
+func cached_streamer_speed_cap() -> float:
+	if _streamer_cache == null or not is_instance_valid(_streamer_cache):
+		_streamer_cache = get_tree().get_first_node_in_group("chunk_streamer")
+	if _streamer_cache != null and _streamer_cache.has_method("max_safe_speed"):
+		return float(_streamer_cache.call("max_safe_speed"))
+	return 9999.0
+
+
 func state_name() -> String:
 	var base: String = "?"
 	match state:

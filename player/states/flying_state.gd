@@ -15,6 +15,10 @@ func physics_update(delta: float) -> int:
 
 	var cruising: bool = c.intent.sprint_held
 	var target_speed: float = c.tuning.cruise_speed if cruising else c.tuning.hover_speed
+	# M5 streaming cap (Specs §2.2): the chunk streamer bounds safe flight speed; clamp smoothly
+	# via move_toward below (never an abrupt velocity cut). No streamer in range scenes -> no cap.
+	if c.cached_streamer_speed_cap() < target_speed:
+		target_speed = c.cached_streamer_speed_cap()
 	var turn_rate: float = c.tuning.cruise_turn_rate_deg if cruising else c.tuning.hover_turn_rate_deg
 
 	var wish: Vector3 = c.get_flight_wish_direction()
